@@ -1453,7 +1453,7 @@ demo_users = {}  # {phone: {...}}
 # Teacher accounts
 teachers = {
     "Balakumar9": {
-        "password": "M10@2026",
+        "password": "M9@2026",
         "course": "cbse9",
         "meet_link": "",
         "active": True,
