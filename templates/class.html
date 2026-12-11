@@ -3147,104 +3147,82 @@ const todayIST = new Date().toLocaleDateString(
 const statusViewed =
     localStorage.getItem("class_status_viewed_" + course)
     === todayIST;    
-if(
-    msg &&
-    !(msg.dataset.messageId &&
-      msg.innerHTML.includes("Class Ended for Today"))
-){
 
-const isPaid =
-studentStatus?.enrolled?.[course];
+// 🔥 CARD MESSAGE
 
-const isDemo =
-    studentStatus?.demo_done?.[course] ||
-    studentStatus?.is_demo_user?.[course] ||
-    !!document.querySelector(
-        "#card-" + course + " .btn-demo-done"
-    ) ||
-    localStorage.getItem("demo_done_" + course) === "yes";
+if(msg){
 
-msg.style.color =
-"green";
+    const isPaid =
+        studentStatus?.enrolled?.[course];
 
-if(data.live){
+    const isDemo =
+        studentStatus?.demo_done?.[course] ||
+        studentStatus?.is_demo_user?.[course] ||
+        !!document.querySelector(
+            "#card-" + course + " .btn-demo-done"
+        ) ||
+        localStorage.getItem("demo_done_" + course) === "yes";
 
-if(isPaid){
 
-msg.innerHTML =
-"🔴 Class Started";
+    // CLASS LIVE
+    if(data.live){
 
-}
-else if(isDemo){
+        msg.innerHTML = isPaid
+            ? "🔴 Class Started"
+            : isDemo
+                ? "🔴 Demo Started"
+                : "⏳ Class Live";
 
-msg.innerHTML =
-"🔴 Demo Started";
+        msg.style.color = "green";
 
-}
-else{
-
-msg.innerHTML =
-"⏳ Class Live";
-
-}
-
-}
-
-else if(data.waiting_for_teacher && statusViewed){
-
-    msg.innerHTML =
-        "⏳ Waiting for teacher to start the class";
-
-    msg.style.color = "orange";
-
-    if(badge){
-        badge.style.display = "none";
     }
 
-}
-else if(data.class_over && statusViewed){
-    // LIVE badge OFF
-    if(badge){
-        badge.style.display = "none";
-    }
+    // CLASS OVER
+    else if(data.class_over){
 
-    // Show Class Over message only once
-    if(!msg.dataset.classOverShown){
-
-        msg.dataset.classOverShown = "true";
-        msg.innerHTML = "✅ Class over for today";
+        msg.innerHTML = "🔴 Class Over for Today";
         msg.style.color = "red";
 
-        setTimeout(() => {
+        if(badge){
+            badge.style.display = "none";
+        }
 
-            msg.innerHTML = "";
-            
-        }, 5000);
+    }
+
+    // CLASS NOT STARTED
+    else if(data.teacher_not_started){
+
+        msg.innerHTML = "Class Not Started for Today";
+        msg.style.color = "red";
+
+        if(badge){
+            badge.style.display = "none";
+        }
+
+    }
+
+    // WAITING FOR TEACHER
+    else if(data.waiting_for_teacher){
+
+        msg.innerHTML =
+            "⏳ Waiting for teacher to start the class";
+
+        msg.style.color = "orange";
+
+        if(badge){
+            badge.style.display = "none";
+        }
+
+    }
+
+    else{
+
+        msg.innerHTML = "";
+
     }
 
 }
-else if(data.teacher_not_started && statusViewed && !isDemo && !isPaid){
-
-    msg.innerHTML = "Class Not Started for Today";
-    msg.style.color = "red";
-
-    if(badge){
-        badge.style.display = "none";
-    }
-
-}
-else{
-
-msg.innerHTML = "";
-
-// Reset Class Over flag for the next class day
-msg.dataset.classOverShown = "";
-
-}
-
-}
-
-}catch(err){
+    }catch(err){
 
 console.log(
 "Live error",
