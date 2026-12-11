@@ -4608,18 +4608,21 @@ def class_status():
                 "registration_closed": False,
                 "message": "Waiting for teacher to start class"
             })
+        # -----------------------------------------
+        # BEFORE CLASS START TIME (12 AM TO START)
+        # -----------------------------------------
 
-        # Before scheduled time
         return jsonify({
             "live": False,
             "meet_link": "",
             "class_over": False,
             "waiting_for_teacher": False,
-            "teacher_not_started": False,
+            "teacher_not_started": True,
             "registration_closed": False,
+            "message": "Class Not Started for Today",
             "remaining_seconds": schedule["remaining_seconds"]
         })
-
+        
     meet_link, live, started_at, ended_reason, class_date = row
 
     # -----------------------------------------
