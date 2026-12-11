@@ -4589,13 +4589,14 @@ def class_status():
             return jsonify({
                 "live": False,
                 "meet_link": "",
-                "class_over": False,
+                "class_over": True,
                 "waiting_for_teacher": False,
                 "teacher_not_started": True,
                 "registration_closed": True,
-                "message": "Class Not Started for Today"
+                "message": "Class over for Today"
             })
 
+   
         # Scheduled time reached; waiting for faculty
         if schedule["waiting_for_teacher"]:
 
@@ -4617,7 +4618,7 @@ def class_status():
             "meet_link": "",
             "class_over": False,
             "waiting_for_teacher": False,
-            "teacher_not_started": False,
+            "teacher_not_started": True,
             "registration_closed": False,
             "message": "Class Not Started for Today",
             "remaining_seconds": schedule["remaining_seconds"]
