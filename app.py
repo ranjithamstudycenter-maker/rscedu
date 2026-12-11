@@ -4617,7 +4617,7 @@ def class_status():
             "meet_link": "",
             "class_over": False,
             "waiting_for_teacher": False,
-            "teacher_not_started": True,
+            "teacher_not_started": False,
             "registration_closed": False,
             "message": "Class Not Started for Today",
             "remaining_seconds": schedule["remaining_seconds"]
