@@ -3144,11 +3144,10 @@ const todayIST = new Date().toLocaleDateString(
     { timeZone: "Asia/Kolkata" }
 );
 
+
 const statusViewed =
     localStorage.getItem("class_status_viewed_" + course)
-    === todayIST;    
-
-// 🔥 CARD MESSAGE
+    === todayIST;
 
 if(msg){
 
@@ -3163,9 +3162,52 @@ if(msg){
         ) ||
         localStorage.getItem("demo_done_" + course) === "yes";
 
+    const notStartedKey =
+        "card_notice_not_started_" + course + "_" + todayIST;
 
-    // CLASS LIVE
+    const classOverKey =
+        "card_notice_class_over_" + course + "_" + todayIST;
+
+
+    // TEMPORARY MESSAGE - SHOW ONLY ONCE
+
+    function showCardNotice(key, message, color){
+
+        if(localStorage.getItem(key) === "yes"){
+            msg.innerHTML = "";
+            return;
+        }
+
+        localStorage.setItem(key, "yes");
+
+        msg.dataset.noticeToken = key;
+
+        msg.innerHTML = message;
+        msg.style.color = color;
+
+        if(badge){
+            badge.style.display = "none";
+        }
+
+        setTimeout(() => {
+
+            if(msg.dataset.noticeToken === key){
+
+                msg.innerHTML = "";
+                msg.dataset.noticeToken = "";
+
+            }
+
+        }, 2500);
+
+    }
+
+
+    // 1. CLASS LIVE
+
     if(data.live){
+
+        msg.dataset.noticeToken = "live";
 
         msg.innerHTML = isPaid
             ? "🔴 Class Started"
@@ -3177,51 +3219,63 @@ if(msg){
 
     }
 
-    // CLASS OVER
+
+    // 2. CLASS OVER - ONLY AFTER ACTUAL CLASS END
+
     else if(data.class_over){
 
-        msg.innerHTML = "🔴 Class Over for Today";
-        msg.style.color = "red";
-
-        if(badge){
-            badge.style.display = "none";
-        }
-
-    }
-
-    // CLASS NOT STARTED
-    else if(data.teacher_not_started){
-
-        msg.innerHTML = "Class Not Started for Today";
-        msg.style.color = "red";
-
-        if(badge){
-            badge.style.display = "none";
-        }
+        showCardNotice(
+            classOverKey,
+            "🔴 Class Over for Today",
+            "red"
+        );
 
     }
 
-    // WAITING FOR TEACHER
+
+    // 3. CLASS NOT STARTED
+    // ONLY OTP VERIFIED + BEFORE SCHEDULED TIME
+
+    else if(
+        data.teacher_not_started &&
+        statusViewed &&
+        Number(data.remaining_seconds) > 0
+    ){
+
+        showCardNotice(
+            notStartedKey,
+            "Class Not Started for Today",
+            "red"
+        );
+
+    }
+
+
+    // 4. WAITING FOR FACULTY
+
     else if(data.waiting_for_teacher){
+
+        msg.dataset.noticeToken = "waiting";
 
         msg.innerHTML =
             "⏳ Waiting for teacher to start the class";
 
         msg.style.color = "orange";
 
-        if(badge){
-            badge.style.display = "none";
-        }
-
     }
+
+
+    // 5. NO STATUS
 
     else{
 
+        msg.dataset.noticeToken = "";
         msg.innerHTML = "";
 
     }
 
 }
+
     }catch(err){
 
 console.log(
