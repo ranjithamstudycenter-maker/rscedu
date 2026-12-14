@@ -3168,10 +3168,13 @@ if(msg){
     const classOverKey =
         "card_notice_class_over_" + course + "_" + todayIST;
 
+    const waitingKey =
+        "card_notice_waiting_" + course + "_" + todayIST;
+
 
     // TEMPORARY MESSAGE - SHOW ONLY ONCE
 
-    function showCardNotice(key, message, color){
+    function showCardNotice(key, message, color, duration = 2500){
 
         if(localStorage.getItem(key) === "yes"){
             msg.innerHTML = "";
@@ -3198,7 +3201,7 @@ if(msg){
 
             }
 
-        }, 2500);
+        }, duration);
 
     }
 
@@ -3251,18 +3254,25 @@ if(msg){
     }
 
 
+    
     // 4. WAITING FOR FACULTY
-
-    else if(data.waiting_for_teacher){
-
-        msg.dataset.noticeToken = "waiting";
-
-        msg.innerHTML =
-            "⏳ Waiting for teacher to start the class";
-
-        msg.style.color = "orange";
-
+    // ONLY AFTER OTP VERIFIED
+    // SHOW ONLY ONCE FOR 2 SECONDS
+    
+    else if(
+        data.waiting_for_teacher &&
+        statusViewed
+    ){
+    
+        showCardNotice(
+            waitingKey,
+            "⏳ Waiting for teacher to start the class",
+            "orange",
+            2000
+        );
+    
     }
+
 
 
     // 5. NO STATUS
