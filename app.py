@@ -4582,37 +4582,25 @@ def class_status():
     # -----------------------------------------
 
     if not row:
-
-        # Scheduled start + 75 minutes passed
-        if schedule["registration_closed"]:
-
-            return jsonify({
-                "live": False,
-                "meet_link": "",
-                "class_over": True,
-                "waiting_for_teacher": False,
-                "teacher_not_started": True,
-                "registration_closed": True,
-                "message": "Class over for Today"
-            })
-
    
-        # Scheduled time reached; waiting for faculty
+        # SCHEDULED TIME REACHED:
+        # WAIT FOR FACULTY (even after 75 min,
+        # if faculty has never started the class)
+    
         if schedule["waiting_for_teacher"]:
-
+    
             return jsonify({
                 "live": False,
                 "meet_link": "",
                 "class_over": False,
                 "waiting_for_teacher": True,
                 "teacher_not_started": False,
-                "registration_closed": False,
+                "registration_closed": schedule["registration_closed"],
                 "message": "Waiting for teacher to start class"
             })
-        # -----------------------------------------
-        # BEFORE CLASS START TIME (12 AM TO START)
-        # -----------------------------------------
-
+    
+        # BEFORE SCHEDULED CLASS TIME
+    
         return jsonify({
             "live": False,
             "meet_link": "",
@@ -4623,6 +4611,7 @@ def class_status():
             "message": "Class Not Started for Today",
             "remaining_seconds": schedule["remaining_seconds"]
         })
+
         
     meet_link, live, started_at, ended_reason, class_date = row
 
