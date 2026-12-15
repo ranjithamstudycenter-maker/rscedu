@@ -3389,21 +3389,27 @@ const classRes = await fetch(
 
 const classData = await classRes.json();
 
-if(classData.class_over){
-    showCourseMessage(
-    currentCourse,
-    "✅ Class Ended for Today",
-    10000
-);
 
-    msg.innerHTML = "✅ Class Ended for Today";
+if(classData.class_over){
+
+    showCourseMessage(
+        currentCourse,
+        "🔴 Class Over for Today",
+        10000
+    );
+
+    msg.innerHTML =
+        "🔒 Today's class registration is closed.";
+
     msg.style.color = "red";
+    msg.style.fontWeight = "600";
 
     btn.disabled = false;
     btn.textContent = "Send OTP";
 
     return;
 }
+
 
 const res=await fetch(`/api/check-demo?course=${currentCourse}&phone=${phone}`);
 const data=await res.json();
