@@ -4577,16 +4577,27 @@ def class_status():
     finally:
         conn.close()
 
+    
     # -----------------------------------------
     # NO CLASS RECORD / TEACHER NOT STARTED
     # -----------------------------------------
-
-    if not row:
-   
-        # SCHEDULED TIME REACHED:
-        # WAIT FOR FACULTY (even after 75 min,
-        # if faculty has never started the class)
     
+    if not row:
+    
+        # CLASS REGISTRATION CUTOFF COMPLETED
+        if schedule["registration_closed"]:
+    
+            return jsonify({
+                "live": False,
+                "meet_link": "",
+                "class_over": True,
+                "waiting_for_teacher": False,
+                "teacher_not_started": False,
+                "registration_closed": True,
+                "message": "Class Over for Today"
+            })
+    
+        # SCHEDULED TIME REACHED - WAIT FOR FACULTY
         if schedule["waiting_for_teacher"]:
     
             return jsonify({
@@ -4595,12 +4606,11 @@ def class_status():
                 "class_over": False,
                 "waiting_for_teacher": True,
                 "teacher_not_started": False,
-                "registration_closed": schedule["registration_closed"],
+                "registration_closed": False,
                 "message": "Waiting for teacher to start class"
             })
     
         # BEFORE SCHEDULED CLASS TIME
-    
         return jsonify({
             "live": False,
             "meet_link": "",
