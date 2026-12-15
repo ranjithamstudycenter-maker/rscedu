@@ -3177,6 +3177,11 @@ if(msg){
     function showCardNotice(key, message, color, duration = 2500){
 
         if(localStorage.getItem(key) === "yes"){
+
+            if(msg.dataset.noticeToken === key){
+                return;
+            }
+        
             msg.innerHTML = "";
             return;
         }
@@ -3230,9 +3235,10 @@ if(msg){
         showCardNotice(
             classOverKey,
             "🔴 Class Over for Today",
-            "red"
+            "red",
+            5000
         );
-
+    
     }
 
 
@@ -3264,12 +3270,12 @@ if(msg){
         statusViewed
     ){
     
-        showCardNotice(
-            waitingKey,
-            "⏳ Waiting for teacher to start the class",
-            "orange",
-            2000
-        );
+        msg.dataset.noticeToken = "waiting";
+    
+        msg.innerHTML =
+            "⏳ Waiting for teacher to start the class";
+    
+        msg.style.color = "orange";
     
     }
 
