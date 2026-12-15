@@ -4114,6 +4114,44 @@ async function openDemoPopup(course){
 
     const redemoPaid =
         (studentStatus?.redemo_paid || {})[course] || false;
+
+    currentCourse = course;
+
+    // CHECK TODAY'S CLASS STATUS
+    let classClosed = false;
+
+    try {
+
+        const statusRes = await fetch(
+            `/api/class-status?course=${encodeURIComponent(course)}`
+        );
+
+        const status = await statusRes.json();
+
+        classClosed =
+            status.class_over ||
+            (status.registration_closed && !status.live);
+
+    } catch(error) {
+
+        console.error("CLASS STATUS ERROR:", error);
+
+    }
+
+    // PAID RE-DEMO: SKIP OTP ONLY WHEN CLASS IS AVAILABLE
+    if(redemoPaid && !classClosed){
+
+        startDemoSession(course);
+        return;
+    }
+
+    // COMPLETED DEMO: DO NOT OPEN AGAIN
+    // EXCEPT WHEN TODAY'S REGISTRATION IS CLOSED
+    if(demoDone && !classClosed){
+
+        return;
+    }
+
     
     // PAID RE-DEMO: Skip OTP popup
     if (redemoPaid) {
