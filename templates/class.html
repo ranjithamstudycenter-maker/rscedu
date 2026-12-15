@@ -3214,11 +3214,8 @@ if(msg){
 
         msg.dataset.noticeToken = "live";
 
-        msg.innerHTML = isPaid
-            ? "🔴 Class Started"
-            : isDemo
-                ? "🔴 Demo Started"
-                : "⏳ Class Live";
+        msg.innerHTML = "🔴 Class Live";
+        msg.style.color = "#16a34a";
 
         msg.style.color = "green";
 
@@ -3839,7 +3836,17 @@ false;
     }
   }
 
-  else if(step === 3){
+  // STEP 3 → PROCEED FOR DEMO
+
+    else if(step === 3){
+    
+        btn.disabled = true;
+        btn.textContent = "Starting Demo...";
+    
+        startDemoSession(currentCourse);
+    
+        return;
+    }
 
     const res =
     await fetch(
@@ -3884,8 +3891,7 @@ false;
     );
 
 }
-    // 🔴 class live
-    startDemoSession(currentCourse);
+    
 }
    
 
