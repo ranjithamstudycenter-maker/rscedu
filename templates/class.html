@@ -1869,15 +1869,12 @@ function updateClassCountdown(course) {
 
   if (remaining <= 0) {
 
-    timerDiv.innerHTML =
-      "⏳ Waiting for teacher to start class";
+     timerDiv.innerHTML = "";
 
-    timerDiv.style.display = "block";
-    timerDiv.style.color = "#7c3aed";
+     timerDiv.style.display = "none";
 
-    return;
+     return;
   }
-
   const totalSeconds = Math.floor(remaining / 1000);
 
   const hrs = Math.floor(totalSeconds / 3600);
@@ -3273,9 +3270,9 @@ if(msg){
         msg.dataset.noticeToken = "waiting";
     
         msg.innerHTML =
-            "⏳ Waiting for teacher to start the class";
+            "⏳ Waiting for teacher to start class";
     
-        msg.style.color = "orange";
+        msg.style.color = "#2563eb";
     
     }
 
