@@ -774,15 +774,37 @@ async function checkFacultyClassStatus() {
 
         }
 
-        else {
+        
+          else {
+          
+              if (data.can_start) {
+          
+                  statusText.innerHTML =
+                      "🟢 Scheduled time reached - Ready to start";
+          
+                  statusText.className = "status off";
+          
+                  if (startBtn) startBtn.disabled = false;
+          
+              } else {
+          
+                  const seconds = data.remaining_seconds || 0;
+          
+                  const minutes = Math.floor(seconds / 60);
+                  const remaining = seconds % 60;
+          
+                  statusText.innerHTML =
+                      `⏳ Class starts in ${minutes} min ${remaining} sec`;
+          
+                  statusText.className = "status off";
+          
+                  if (startBtn) startBtn.disabled = true;
+              }
+          
+              if (endBtn) endBtn.disabled = true;
+          
+          }
 
-            statusText.innerHTML = "🔴 Class Offline";
-            statusText.className = "status off";
-
-            if (startBtn) startBtn.disabled = false;
-            if (endBtn) endBtn.disabled = true;
-
-        }
 
     }
 
