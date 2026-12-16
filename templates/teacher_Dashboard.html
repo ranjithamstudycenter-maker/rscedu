@@ -489,6 +489,39 @@ details summary{cursor:pointer;color:#2563eb;font-weight:600;padding:7px 0}canva
   <p id="statusText" class="status off">
     🔴 Class Offline
   </p>
+
+  
+<div id="classTimerBox" style="
+    display:none;
+    margin-top:18px;
+    padding:18px;
+    background:#f0f7ff;
+    border:1px solid #bfdbfe;
+    border-radius:12px;
+">
+
+    <h3 style="color:#174ea6;margin-bottom:12px;">
+        ⏱ Live Class Timing
+    </h3>
+
+    <p>
+        <strong>Class Started At:</strong>
+        <span id="classStartTime">--</span>
+    </p>
+
+    <p>
+        <strong>Elapsed Time:</strong>
+        <span id="elapsedTime">00:00:00</span>
+    </p>
+
+    <p style="color:#15803d;">
+        <strong>Remaining Time:</strong>
+        <span id="remainingTime">01:15:00</span>
+    </p>
+
+</div>
+
+  
 </div>
   
 </div>
@@ -709,7 +742,20 @@ function endClass() {
       liveBox.innerHTML = "❌ LIVE OFF";
       liveBox.style.color = "red";
     }
-
+    // Stop timer after manual class ending
+    if (classTimerInterval) {
+        clearInterval(classTimerInterval);
+        classTimerInterval = null;
+    }
+    
+    const timerBox = document.getElementById("classTimerBox");
+    
+    if (timerBox) {
+        timerBox.style.display = "block";
+    
+        document.getElementById("remainingTime")
+            .textContent = "00:00:00";
+    }
     alert("✅ Class Ended");
 
   })
@@ -723,6 +769,74 @@ function endClass() {
   });
 
 }
+
+// =====================================
+// AUTOMATIC CLASS STATUS CHECK
+// =====================================
+
+
+let classTimerInterval = null;
+let lastKnownLive = null;
+
+function formatClassTime(seconds) {
+
+    seconds = Math.max(0, seconds);
+
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
+    return (
+        String(hours).padStart(2, "0") + ":" +
+        String(minutes).padStart(2, "0") + ":" +
+        String(secs).padStart(2, "0")
+    );
+}
+
+function startClassClock(data) {
+
+    const timerBox = document.getElementById("classTimerBox");
+
+    if (!timerBox) return;
+
+    timerBox.style.display = "block";
+
+    document.getElementById("classStartTime").textContent =
+        data.start_time_ist || "--";
+
+    if (classTimerInterval) {
+        clearInterval(classTimerInterval);
+    }
+
+    const initialElapsed = data.elapsed_seconds || 0;
+    const initialRemaining = data.remaining_seconds || 0;
+    const clockStartedAt = Date.now();
+
+    function updateClock() {
+
+        const passed = Math.floor(
+            (Date.now() - clockStartedAt) / 1000
+        );
+
+        const elapsed = initialElapsed + passed;
+
+        const remaining = Math.max(
+            0,
+            initialRemaining - passed
+        );
+
+        document.getElementById("elapsedTime").textContent =
+            formatClassTime(elapsed);
+
+        document.getElementById("remainingTime").textContent =
+            formatClassTime(remaining);
+    }
+
+    updateClock();
+
+    classTimerInterval = setInterval(updateClock, 1000);
+}
+
 
 // =====================================
 // AUTOMATIC CLASS STATUS CHECK
@@ -750,7 +864,15 @@ async function checkFacultyClassStatus() {
         const endBtn =
             document.getElementById("endClassBtn");
 
+        const timerBox =
+            document.getElementById("classTimerBox");
+
         if (!statusText) return;
+
+
+        // =================================
+        // CLASS LIVE
+        // =================================
 
         if (data.live) {
 
@@ -760,56 +882,106 @@ async function checkFacultyClassStatus() {
             if (startBtn) startBtn.disabled = true;
             if (endBtn) endBtn.disabled = false;
 
+            startClassClock(data);
+
+            lastKnownLive = true;
+
         }
+
+
+        // =================================
+        // CLASS ENDED
+        // =================================
 
         else if (data.ended) {
 
-            statusText.innerHTML =
-                "🔴 Class Ended (75 Minutes Completed)";
-
+            statusText.innerHTML = "🔴 Class Ended";
             statusText.className = "status off";
 
             if (startBtn) startBtn.disabled = true;
             if (endBtn) endBtn.disabled = true;
 
+            if (classTimerInterval) {
+                clearInterval(classTimerInterval);
+                classTimerInterval = null;
+            }
+
+            if (timerBox) {
+
+                timerBox.style.display = "block";
+
+                document.getElementById("remainingTime")
+                    .textContent = "00:00:00";
+            }
+
+            // Automatic ending popup only once
+            if (lastKnownLive === true) {
+
+                alert(
+                    "🔴 Class Ended\n\n" +
+                    "75 Minutes Completed."
+                );
+            }
+
+            lastKnownLive = false;
+
         }
 
-        
-          else {
-          
-              if (data.can_start) {
-          
-                  statusText.innerHTML =
-                      "🟢 Scheduled time reached - Ready to start";
-          
-                  statusText.className = "status off";
-          
-                  if (startBtn) startBtn.disabled = false;
-          
-              } else {
-          
-                  const seconds = data.remaining_seconds || 0;
-          
-                  const minutes = Math.floor(seconds / 60);
-                  const remaining = seconds % 60;
-          
-                  statusText.innerHTML =
-                      `⏳ Class starts in ${minutes} min ${remaining} sec`;
-          
-                  statusText.className = "status off";
-          
-                  if (startBtn) startBtn.disabled = true;
-              }
-          
-              if (endBtn) endBtn.disabled = true;
-          
-          }
 
+        // =================================
+        // CLASS NOT STARTED
+        // =================================
+
+        else {
+
+            if (data.can_start) {
+
+                statusText.innerHTML =
+                    "🟢 Scheduled Time Reached - Ready to Start";
+
+                statusText.className = "status off";
+
+                if (startBtn) startBtn.disabled = false;
+
+            } else {
+
+                const seconds = data.remaining_seconds || 0;
+
+                const minutes = Math.floor(seconds / 60);
+                const remaining = seconds % 60;
+
+                statusText.innerHTML =
+                    `⏳ Class starts in ${minutes} min ${remaining} sec`;
+
+                statusText.className = "status off";
+
+                if (startBtn) startBtn.disabled = true;
+            }
+
+            if (endBtn) endBtn.disabled = true;
+
+            if (timerBox) {
+                timerBox.style.display = "none";
+            }
+
+            if (classTimerInterval) {
+                clearInterval(classTimerInterval);
+                classTimerInterval = null;
+            }
+
+            lastKnownLive = false;
+
+        }
 
     }
 
     catch (error) {
-        console.error("Class status check error:", error);
+
+        console.error(
+            "Class status check error:",
+            error
+        );
+
     }
 
 }
