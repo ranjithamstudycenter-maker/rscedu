@@ -593,6 +593,13 @@ details summary{cursor:pointer;color:#2563eb;font-weight:600;padding:7px 0}canva
 
 function startClass() {
 
+  const startBtn = document.getElementById("startClassBtn");
+
+  if (startBtn && startBtn.disabled) {
+      alert("⏳ Class can start only at the scheduled time.");
+      return;
+  }
+
   const link =
   document
   .getElementById("meetLink")
