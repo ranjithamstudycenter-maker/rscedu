@@ -10,77 +10,53 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 
 <style>
-* { box-sizing: border-box; }
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f1f5f9;
-    color: #1e293b;
-}
-header {
-    background: #123d75;
-    color: white;
-    padding: 20px;
-    text-align: center;
-}
-.container {
-    max-width: 1000px;
-    margin: 30px auto;
-    padding: 15px;
-}
-.panel {
-    background: white;
-    padding: 25px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0,0,0,.07);
-    margin-bottom: 20px;
-}
-input, select, button {
-    width: 100%;
-    padding: 12px;
-    margin: 8px 0;
-    border: 1px solid #cbd5e1;
-    border-radius: 7px;
-    font-size: 15px;
-}
-button {
-    background: #1769aa;
-    color: white;
-    border: none;
-    cursor: pointer;
-    font-weight: bold;
-}
-button:disabled { opacity: .6; cursor: not-allowed; }
-.logout { background: #dc2626; }
-.hidden { display: none; }
-.message { margin-top: 10px; font-size: 14px; }
-.cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
-    gap: 15px;
-}
-.stat {
-    background: #eff6ff;
-    padding: 18px;
-    border-radius: 10px;
-}
-.stat h3 { margin: 0 0 10px; color: #1d4ed8; }
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
-}
-th, td {
-    border-bottom: 1px solid #e2e8f0;
-    padding: 12px;
-    text-align: left;
-}
-th { background: #eff6ff; }
-.table-wrap { overflow-x: auto; }
-@media(max-width:600px) {
-    .panel { padding: 16px; }
-    th, td { padding: 9px; font-size: 13px; }
-}
+
+:root{--navy:#102a56;--blue:#2563eb;--ink:#172554;--muted:#64748b;--line:#e2e8f0;--shadow:0 24px 70px rgba(15,35,75,.10)}
+*{box-sizing:border-box}
+html{min-height:100%}
+body{margin:0;min-height:100vh;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;color:#1e293b;background:radial-gradient(circle at 8% 12%,rgba(59,130,246,.10),transparent 28rem),radial-gradient(circle at 92% 82%,rgba(14,165,233,.09),transparent 26rem),#f4f7fc}
+header{position:relative;overflow:hidden;padding:30px 20px 32px;text-align:center;color:#fff;background:linear-gradient(118deg,#102a56 0%,#174a83 55%,#2563a6 100%);box-shadow:0 8px 28px rgba(15,42,86,.18)}
+header:before,header:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.12);border-radius:50%;pointer-events:none}
+header:before{width:260px;height:260px;left:-75px;top:-170px}
+header:after{width:330px;height:330px;right:-95px;bottom:-250px}
+header h2{position:relative;margin:0;font-size:clamp(23px,3vw,31px);font-weight:750;letter-spacing:-.6px}
+header p{position:relative;margin:9px 0 0;color:rgba(255,255,255,.82);font-size:13px;letter-spacing:.13em;text-transform:uppercase}
+.container{width:min(100% - 32px,1040px);margin:42px auto 64px;padding:0}
+.panel{position:relative;background:rgba(255,255,255,.97);padding:30px;border:1px solid rgba(226,232,240,.9);border-radius:20px;box-shadow:var(--shadow);margin-bottom:22px}
+#loginSection{width:min(100%,650px);margin:0 auto;padding:clamp(26px,5vw,42px)}
+#loginSection:before{content:"SECURE STUDENT ACCESS";display:inline-flex;margin-bottom:17px;padding:7px 11px;color:#1d4ed8;background:#eff6ff;border:1px solid #dbeafe;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.13em}
+#loginSection h2,.panel h2{margin:0 0 9px;color:var(--ink);font-size:clamp(23px,3vw,29px);letter-spacing:-.5px}
+#loginSection>p{margin:0 0 24px;color:var(--muted);line-height:1.6;font-size:15px}
+.panel h3{margin:0 0 16px;color:var(--ink);font-size:19px}
+input,select,button{width:100%;min-height:49px;padding:13px 15px;margin:8px 0;border:1px solid #d7e0ec;border-radius:11px;font:inherit;font-size:15px;transition:border-color .18s,box-shadow .18s,transform .18s,background .18s}
+input,select{color:#172554;background:#fbfdff;outline:none}
+input::placeholder{color:#94a3b8}
+input:focus,select:focus{border-color:#60a5fa;background:#fff;box-shadow:0 0 0 4px rgba(59,130,246,.12)}
+button{border:0;color:#fff;background:linear-gradient(105deg,#2563eb,#1d4ed8);box-shadow:0 8px 18px rgba(37,99,235,.20);cursor:pointer;font-weight:700;letter-spacing:.01em}
+button:hover:not(:disabled){transform:translateY(-1px);background:linear-gradient(105deg,#1d4ed8,#1e40af);box-shadow:0 11px 22px rgba(37,99,235,.25)}
+button:disabled{opacity:.58;cursor:not-allowed;box-shadow:none}
+#recaptcha-container{min-height:78px;margin:9px 0 5px}
+#otpSection{margin-top:18px;padding:18px;background:#f8fbff;border:1px solid #dbeafe;border-radius:14px}
+#otpSection input{text-align:center;font-size:20px;font-weight:700;letter-spacing:.35em}
+.message{min-height:20px;margin-top:14px;padding:0 2px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.logout{width:auto;min-width:120px;padding-inline:20px;background:#fff1f2;color:#be123c;border:1px solid #fecdd3;box-shadow:none}
+.logout:hover:not(:disabled){color:#fff;background:#be123c;border-color:#be123c;box-shadow:0 8px 18px rgba(190,18,60,.15)}
+#dashboardSection .panel:first-child{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:linear-gradient(115deg,#fff,#f2f7ff)}
+#welcomeText{margin:0;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.stat{min-width:0;padding:20px;background:linear-gradient(145deg,#f8fbff,#eff6ff);border:1px solid #dbeafe;border-radius:15px}
+.stat h3{margin:0 0 10px;color:#1d4ed8}
+.stat p{margin:7px 0;color:#475569;line-height:1.5}
+label{display:block;margin:12px 0 3px;color:#334155;font-size:13px;font-weight:700}
+.table-wrap{width:100%;margin-top:16px;overflow-x:auto;border:1px solid var(--line);border-radius:13px}
+table{width:100%;min-width:520px;border-collapse:collapse;background:#fff}
+th,td{padding:14px 15px;border-bottom:1px solid #edf1f6;text-align:left;font-size:14px}
+th{color:#334155;background:#f1f6fd;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#f8fbff}
+@media(max-width:640px){header{padding:25px 16px 27px}.container{width:min(100% - 22px,1040px);margin:22px auto 38px}.panel{padding:20px;border-radius:16px}#loginSection{padding:24px 19px}#dashboardSection .panel:first-child{align-items:flex-start}.logout{width:100%}th,td{padding:11px 10px;font-size:12px}}
+
 </style>
 </head>
 
