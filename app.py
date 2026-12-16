@@ -4890,12 +4890,123 @@ def faculty_class_timer():
 
     finally:
         conn.close()
-     
+           
+    # -----------------------------------------
+    # CHECK WHETHER CLASS HAS ALREADY ENDED
+    # -----------------------------------------
+
+    if row and not row[0] and row[4] in ("manual", "automatic"):
+
+        return jsonify({
+            "live": False,
+            "ended": True,
+            "warning": False,
+            "ended_reason": row[4],
+            "message": "Class Ended"
+        })
+
     # -----------------------------------------
     # FACULTY HAS NOT STARTED CLASS
     # -----------------------------------------
-    
+
     if not row or not row[0] or not row[1]:
+
+        can_start = schedule["waiting_for_teacher"]
+
+        return jsonify({
+            "live": False,
+            "warning": False,
+            "ended": False,
+            "not_started": True,
+            "registration_closed": schedule["registration_closed"],
+            "can_start": can_start,
+            "remaining_seconds": schedule["remaining_seconds"],
+            "message": (
+                "Ready to start class"
+                if can_start
+                else "Waiting for scheduled time"
+            )
+        })
+
+    # -----------------------------------------
+    # FACULTY HAS STARTED CLASS
+    # -----------------------------------------
+
+    live, started_at, warning_sent, class_date, ended_reason = row
+
+    # Actual start time in Indian Standard Time
+    started_at_ist = (
+        datetime.utcfromtimestamp(started_at)
+        + timedelta(hours=5, minutes=30)
+    ).strftime("%d-%m-%Y %I:%M:%S %p")
+
+    elapsed = max(0, int(time.time() - started_at))
+
+    # -----------------------------------------
+    # AUTOMATIC END AFTER 75 MINUTES
+    # -----------------------------------------
+
+    if elapsed >= CLASS_DURATION_MINUTES * 60:
+
+        finish_class_for_course(
+            course,
+            "automatic"
+        )
+
+        return jsonify({
+            "live": False,
+            "warning": False,
+            "ended": True,
+            "ended_reason": "automatic",
+            "start_time_ist": started_at_ist,
+            "elapsed_seconds": elapsed,
+            "remaining_seconds": 0,
+            "message": "Class Ended - 75 Minutes Completed"
+        })
+
+    # -----------------------------------------
+    # WARNING AFTER 70 MINUTES
+    # -----------------------------------------
+
+    warning = elapsed >= 70 * 60
+
+    if warning and not warning_sent:
+
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        c = conn.cursor()
+
+        try:
+
+            c.execute("""
+                UPDATE live_classes
+                SET warning_sent=1
+                WHERE course=? AND live=1
+            """, (course,))
+
+            conn.commit()
+
+        finally:
+            conn.close()
+
+    # -----------------------------------------
+    # REMAINING CLASS TIME
+    # -----------------------------------------
+
+    remaining = max(
+        0,
+        CLASS_DURATION_MINUTES * 60 - elapsed
+    )
+
+    return jsonify({
+        "live": True,
+        "warning": warning,
+        "ended": False,
+        "not_started": False,
+        "start_time_ist": started_at_ist,
+        "elapsed_seconds": elapsed,
+        "remaining_seconds": remaining
+    })
+
     
         can_start = schedule["waiting_for_teacher"]
     
