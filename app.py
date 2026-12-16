@@ -5008,25 +5008,25 @@ def faculty_class_timer():
     })
 
     
-        can_start = schedule["waiting_for_teacher"]
-    
-        return jsonify({
-            "live": False,
-            "warning": False,
-            "ended": False,
-            "not_started": True,
-            "registration_closed": schedule["registration_closed"],
-    
-            # FACULTY BUTTON CONTROL
-            "can_start": can_start,
-            "remaining_seconds": schedule["remaining_seconds"],
-    
-            "message": (
-                "Ready to start class"
-                if can_start
-                else "Waiting for scheduled time"
-            )
-        })
+    can_start = schedule["waiting_for_teacher"]
+
+    return jsonify({
+        "live": False,
+        "warning": False,
+        "ended": False,
+        "not_started": True,
+        "registration_closed": schedule["registration_closed"],
+
+        # FACULTY BUTTON CONTROL
+        "can_start": can_start,
+        "remaining_seconds": schedule["remaining_seconds"],
+
+        "message": (
+            "Ready to start class"
+            if can_start
+            else "Waiting for scheduled time"
+        )
+    })
 
     # -----------------------------------------
     # FACULTY HAS STARTED CLASS
