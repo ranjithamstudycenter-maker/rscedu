@@ -4129,7 +4129,30 @@ def start_class():
         return jsonify({"error": "Meet link missing"}), 400
 
     course = teachers[username]["course"]
-
+        
+    # =====================================
+    # MANDATORY SCHEDULED START VALIDATION
+    # =====================================
+    
+    schedule = get_class_schedule_status(course)
+    
+    if not schedule.get("schedule_available", False):
+    
+        return jsonify({
+            "success": False,
+            "live": False,
+            "error": "Class schedule is not available."
+        }), 400
+    
+    if not schedule.get("waiting_for_teacher", False):
+    
+        return jsonify({
+            "success": False,
+            "live": False,
+            "error": "Class can start only at the scheduled time.",
+            "remaining_seconds": schedule.get("remaining_seconds", 0)
+        }), 403
+        
     try:
 
         # =====================================
