@@ -2160,19 +2160,26 @@ enrollBtn.style.pointerEvents =
 "none";
 
 }
-else{
+else if (!demoDone){
 
-enrollBtn.textContent =
-"Pay";
+    enrollBtn.textContent = "Attend Demo First";
 
-enrollBtn.style.background =
-"#bbdefb";
+    enrollBtn.style.background = "#e5e7eb";
+    enrollBtn.style.color = "#777";
 
-enrollBtn.style.color =
-"#333";
+    enrollBtn.style.pointerEvents = "none";
+    enrollBtn.style.opacity = "0.65";
 
-enrollBtn.style.pointerEvents =
-"auto";
+}
+else {
+
+    enrollBtn.textContent = "Pay";
+
+    enrollBtn.style.background = "#bbdefb";
+    enrollBtn.style.color = "#333";
+
+    enrollBtn.style.pointerEvents = "auto";
+    enrollBtn.style.opacity = "1";
 
 }
 
@@ -2349,151 +2356,157 @@ showMessage(
 
 clearInterval(popupWatcher);
 
-popupWatcher=setInterval(async()=>{
 
-const res=
-await fetch(
-`/api/check-demo?course=${course}&phone=${phone}`
-);
+popupWatcher = setInterval(async () => {
 
-const liveData=
-await res.json();
+    try {
 
-if(!liveData.meet_link){
+        const res = await fetch(
+            `/api/check-demo?course=${encodeURIComponent(course)}&phone=${encodeURIComponent(phone)}`,
+            { cache: "no-store" }
+        );
 
-await fetch(
-"/api/demo-complete",
-{
-method:"POST",
+        const liveData = await res.json();
 
-headers:{
-"Content-Type":"application/json"
-},
+        // DATABASE IS THE AUTHORITY
+        // Demo completion only after verified 50-minute attendance
 
-body:JSON.stringify({
+        if (liveData.demo_done === true) {
 
-phone:phone,
+            clearInterval(popupWatcher);
+            popupWatcher = null;
 
-course:course,
+            localStorage.removeItem(key);
+            localStorage.setItem("demo_done_" + course, "yes");
 
-demo:"complete"
+            const timer = document.getElementById("timer-" + course);
+            if (timer) {
+                timer.innerHTML = "";
+                timer.style.display = "none";
+            }
 
-})
+            const badge = document.getElementById("live-" + course);
+            if (badge) {
+                badge.style.display = "none";
+            }
+
+            const popup = document.getElementById("demoPopup");
+            if (popup) {
+                popup.style.display = "none";
+            }
+
+            if (joinBtn) {
+                joinBtn.style.display = "none";
+            }
+
+            // Fetch latest database status
+            await refreshStatus();
+
+            updateUI(course);
+
+            const doneMsg = document.getElementById("msg-" + course);
+
+            if (doneMsg) {
+
+                doneMsg.innerHTML =
+                    "✅ Demo Completed. Kindly Pay and attend class";
+
+                doneMsg.style.display = "block";
+                doneMsg.style.color = "green";
+                doneMsg.style.fontWeight = "600";
+            }
+
+            return;
+        }
+
+        // Class has ended without 50-minute attendance
+        if (!liveData.meet_link) {
+
+            const statusRes = await fetch(
+                `/api/class-status?course=${encodeURIComponent(course)}`,
+                { cache: "no-store" }
+            );
+
+            const statusData = await statusRes.json();
+
+            if (statusData.class_over) {
+
+                clearInterval(popupWatcher);
+                popupWatcher = null;
+
+                localStorage.removeItem(key);
+
+                const popup = document.getElementById("demoPopup");
+
+                if (popup) {
+                    popup.style.display = "none";
+                }
+
+                await refreshStatus();
+
+                return;
+            }
+
+            // Before scheduled time or waiting for faculty:
+            // Do not falsely mark demo as completed.
+        }
+
+    } catch (error) {
+
+        console.error("Demo attendance polling error:", error);
+
+    }
+
+}, 5000);
+
+
+
+} else {
+
+    // Do not show an unconditional blue toast.
+    // Card status is handled by checkLiveStatus().
+
+    const statusRes = await fetch(
+        `/api/class-status?course=${encodeURIComponent(course)}`,
+        { cache: "no-store" }
+    );
+
+    const statusData = await statusRes.json();
+
+    const statusMsg = document.getElementById("statusMsg");
+
+    if (
+        studentStatus?.logged_in &&
+        studentStatus?.otp_verified?.[course] &&
+        statusData.teacher_not_started &&
+        Number(statusData.remaining_seconds) > 0
+    ) {
+
+        if (statusMsg) {
+            statusMsg.innerHTML = "⏳ Class Not Started for Today";
+            statusMsg.style.color = "#dc2626";
+        }
+
+    } else if (
+        statusData.waiting_for_teacher &&
+        studentStatus?.otp_verified?.[course]
+    ) {
+
+        if (statusMsg) {
+            statusMsg.innerHTML = "⏳ Waiting for teacher to start class";
+            statusMsg.style.color = "#2563eb";
+        }
+
+    } else {
+
+        if (statusMsg) {
+            statusMsg.innerHTML = "";
+        }
+
+    }
 
 }
 
-);
-    
-clearInterval(
-popupWatcher
-);
-
-localStorage.removeItem(
-key
-);
-
-localStorage.setItem(
-"demo_done_"+course,
-"yes"
-);
-
-// timer
-const timer=
-document.getElementById(
-"timer-"+course
-);
-
-if(timer){
-
-timer.innerHTML="";
-timer.style.display="none";
-
-}
-
-// badge
-const badge=
-document.getElementById(
-"live-"+course
-);
-
-if(badge){
-
-badge.style.display="none";
-
-}
-
-// popup
-const popup=
-document.getElementById(
-"demoPopup"
-);
-
-if(popup){
-
-popup.style.display="none";
-
-}
-
-// completed msg
-const doneMsg=
-document.getElementById(
-"msg-"+course
-);
-
-if(doneMsg){
-
-doneMsg.innerHTML=
-"✅ Demo Completed. Kindly Pay and attend class";
-
-doneMsg.style.display="block";
-"block";
-
-setTimeout(()=>{
-
-doneMsg.style.display=
-"none";
-
-},120000);
-
-doneMsg.style.color=
-"green";
-
-doneMsg.style.fontWeight=
-"600";
-
-}
-
-if(joinBtn){
-
-joinBtn.style.display=
-"none";
-
-}
-
-await refreshStatus();
-
-}
-
-},5000);
-
-}else{
-
-localStorage.removeItem(
-key
-);
-
-if(joinBtn){
-
-joinBtn.style.display=
-"none";
-
-}
-
-showMessage(
-"⚠️ Class not started yet"
-);
-
-}
 
 });
 
@@ -3304,6 +3317,55 @@ const data =
 await res.json();
 
 
+// ==========================================
+// CHECK REAL DATABASE DEMO COMPLETION
+// ==========================================
+
+let serverDemoDone =
+    !!studentStatus?.demo_done?.[course];
+
+if (
+    studentStatus?.logged_in &&
+    studentStatus?.otp_verified?.[course] &&
+    !serverDemoDone
+) {
+
+    try {
+
+        const demoRes = await fetch(
+            `/api/check-demo?course=${encodeURIComponent(course)}&phone=${encodeURIComponent(studentStatus.phone)}`,
+            { cache: "no-store" }
+        );
+
+        const demoData = await demoRes.json();
+
+        if (demoData.demo_done === true) {
+
+            serverDemoDone = true;
+
+            if (!studentStatus.demo_done) {
+                studentStatus.demo_done = {};
+            }
+
+            studentStatus.demo_done[course] = true;
+
+            localStorage.setItem(
+                "demo_done_" + course,
+                "yes"
+            );
+
+            updateUI(course);
+
+        }
+
+    } catch (error) {
+
+        console.error("Demo status check:", error);
+
+    }
+
+}
+
 // AUTO OPEN POPUP FOR VERIFIED STUDENTS
 if (
     studentStatus?.logged_in &&
@@ -3473,18 +3535,39 @@ if(msg){
     }
 
 
-    // 1. CLASS LIVE
+      
+    // 1. DEMO COMPLETED - DATABASE CONFIRMED
 
-    if(data.live){
+    if(serverDemoDone && !isPaid){
+
+        msg.dataset.noticeToken = "demo-completed";
+
+        msg.innerHTML =
+            "✅ Demo Completed. Kindly Pay and attend class";
+
+        msg.style.color = "green";
+        msg.style.fontWeight = "600";
+        msg.style.display = "block";
+
+    }
+
+    // 2. CLASS LIVE
+
+    else if(data.live){
 
         msg.dataset.noticeToken = "live";
 
         msg.innerHTML = "🔴 Class Live";
-        msg.style.color = "#16a34a";
-
         msg.style.color = "green";
 
     }
+
+    // Keep the existing remaining conditions:
+    // CLASS OVER
+    // CLASS NOT STARTED
+    // WAITING FOR FACULTY
+    // NO STATUS
+
 
 
     // 2. CLASS OVER - ONLY AFTER ACTUAL CLASS END
