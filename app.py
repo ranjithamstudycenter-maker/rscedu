@@ -2190,6 +2190,86 @@ def save_user():
     finally:
         conn.close()
 
+def update_demo_attendance_for_course(course):
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    c = conn.cursor()
+
+    try:
+
+        # Check whether the class is actually live
+        c.execute("""
+            SELECT live
+            FROM live_classes
+            WHERE course=?
+        """, (course,))
+
+        live_row = c.fetchone()
+
+        if not live_row or not live_row[0]:
+            return 0
+
+        current_time = time.time()
+
+        updated_at = (
+            datetime.utcnow() + timedelta(hours=5, minutes=30)
+        ).strftime("%Y-%m-%d %H:%M:%S")
+
+        # Mark free demo as completed after 50 minutes
+        c.execute("""
+            UPDATE students
+
+            SET demo_done = 1,
+
+                redemo_paid = CASE
+                    WHEN COALESCE(redemo_paid, 0) = 1
+                    THEN 0
+                    ELSE COALESCE(redemo_paid, 0)
+                END,
+
+                last_updated = ?
+
+            WHERE course = ?
+
+              AND join_time IS NOT NULL
+
+              AND (? - join_time) >= 3000
+
+              AND COALESCE(demo_done, 0) = 0
+
+              AND COALESCE(enrolled, 0) = 0
+
+              AND COALESCE(otp_verified, 0) = 1
+
+              AND (
+                    COALESCE(demo_allowed, 0) = 1
+                    OR COALESCE(redemo_paid, 0) = 1
+              )
+
+        """, (
+            updated_at,
+            course,
+            current_time
+        ))
+
+        updated_count = c.rowcount
+
+        conn.commit()
+
+        return updated_count
+
+    except Exception as e:
+
+        conn.rollback()
+
+        print("DEMO ATTENDANCE UPDATE ERROR:", e)
+
+        return 0
+
+    finally:
+
+        conn.close()
+
 # -------------------- DEMO --------------------
 
 @app.route("/api/check-demo")
@@ -2208,8 +2288,12 @@ def check_demo():
     if not phone:
         return jsonify({"error": "Phone required"}), 401
 
+    # Check and update 50-minute attendance first
+    update_demo_attendance_for_course(course)
+    
+    # Fetch latest student status from database
     user = get_user(phone)
-        # CHECK EXISTING OTP VERIFICATION
+    # CHECK EXISTING OTP VERIFICATION
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
