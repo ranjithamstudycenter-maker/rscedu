@@ -3082,6 +3082,13 @@ function showVerifiedProceedPopup(course, classData) {
     const otpTimer = document.getElementById("otpTimer");
     const resendBtn = document.getElementById("resendBtn");
     const mainBtn = document.getElementById("mainBtn");
+    // Demo popup must not show regular Join Class
+    const popupJoinBtn =
+        document.getElementById("popupJoinBtn");
+    
+    if (popupJoinBtn) {
+        popupJoinBtn.style.display = "none";
+    }
     const statusMsg = document.getElementById("statusMsg");
 
     if (!popup || !mainBtn) return;
@@ -3175,11 +3182,28 @@ async function proceedVerifiedDemo(course) {
             mainBtn.disabled = true;
             mainBtn.textContent = "Starting Demo...";
         }
-
+        
+        const popup = document.getElementById("demoPopup");
+        
+        // If demo is already running, directly open its link
+        const demoRunningKey = "demo_running_" + course;
+        
+        if (localStorage.getItem(demoRunningKey)) {
+        
+            popup.style.display = "none";
+        
+            window.open(data.meet_link, "_blank");
+        
+            verifiedPopupMode = false;
+        
+            return;
+        }
+        
+        // First-time demo start
         verifiedPopupMode = false;
-
-        document.getElementById("demoPopup").style.display = "none";
-
+        
+        popup.style.display = "none";
+        
         startDemoSession(course);
 
     } catch (error) {
@@ -3258,9 +3282,10 @@ data.live
 
 // 🔥 POPUP BUTTON AUTO CHANGE
 if(
-data.live &&
-step === 3 &&
-currentCourse === course
+    data.live &&
+    step === 3 &&
+    currentCourse === course &&
+    !verifiedPopupMode
 ){
 
 const btn =
