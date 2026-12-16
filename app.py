@@ -4178,7 +4178,14 @@ def join_live(course):
 
     return redirect(meet_link)
 
+# =====================================================
+# STUDENT PORTAL PAGE
+# =====================================================
 
+@app.route("/student-portal")
+def student_portal_page():
+    return render_template("student_portal.html")
+    
 # =====================================================
 # STUDENT PORTAL - FIREBASE OTP LOGIN
 # =====================================================
