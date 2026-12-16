@@ -2052,6 +2052,7 @@ def get_user(phone):
     user = {
         "name": "",
         "phone": phone,
+        "otp_verified": {},
         "demo_done": {},
         "enrolled": {},
         "hours_used": {},
@@ -2068,7 +2069,7 @@ def get_user(phone):
     c.execute("""
         SELECT course, demo_done, enrolled,
                hours_used, max_hours, redemo_paid,
-               plan_cycle, name
+               plan_cycle, name, otp_verified
         FROM students
         WHERE phone=?
     """, (phone,))
@@ -2077,7 +2078,8 @@ def get_user(phone):
 
     for r in rows:
         course = r[0]
-    
+        user["otp_verified"][course] = bool(r[8])
+        
         user["demo_done"][course] = bool(r[1])
         user["enrolled"][course] = bool(r[2])
         user["hours_used"][course] = r[3]
@@ -4064,6 +4066,8 @@ def student_status():
             "logged_in": True,
             "phone": phone,
             "name": user.get("name", ""),
+            
+            "otp_verified": user.get("otp_verified", {}),
         
             "demo_done": user.get("demo_done", {}),
             "is_demo_user": user.get("demo_done", {}),
