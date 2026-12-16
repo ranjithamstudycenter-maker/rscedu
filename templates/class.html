@@ -1905,6 +1905,10 @@ function updateClassCountdown(course) {
 let studentStatus  = null;
 let liveStatus = {};
 let selectedCourse = "";
+
+// VERIFIED STUDENT AUTO POPUP
+let verifiedPopupMode = false;
+let verifiedPopupCourse = "";
 const CLASSES_PER_MONTH = 12;
  
 const PRICE_PER_HOUR = {
@@ -2187,6 +2191,12 @@ const courses = [
 "cbse10",
 "cbse11",
 "cbse12",
+"engg1",
+"engg2",
+"engg3",
+"control",
+"AGS",
+"maths"
 ];
 
 for(const course of courses){
@@ -3037,6 +3047,157 @@ function joinFromPopup() {
   if (currentLiveCourse) joinClass(currentLiveCourse);
 }
 
+// ==========================================
+// VERIFIED STUDENT - AUTOMATIC DEMO POPUP
+// ==========================================
+
+function showVerifiedProceedPopup(course, classData) {
+
+    if (!studentStatus?.logged_in) return;
+
+    const otpDone =
+        studentStatus?.otp_verified?.[course] || false;
+
+    const demoDone =
+        studentStatus?.demo_done?.[course] || false;
+
+    if (!otpDone || demoDone) return;
+
+    // Only one course popup at a time
+    if (verifiedPopupMode && verifiedPopupCourse !== course) {
+        return;
+    }
+
+    verifiedPopupMode = true;
+    verifiedPopupCourse = course;
+    currentCourse = course;
+    step = 3;
+    otpVerified = true;
+
+    const popup = document.getElementById("demoPopup");
+    const nameInput = document.getElementById("nameInput");
+    const emailInput = document.getElementById("emailInput");
+    const phoneInput = document.getElementById("phoneInput");
+    const otpInput = document.getElementById("otpInput");
+    const otpTimer = document.getElementById("otpTimer");
+    const resendBtn = document.getElementById("resendBtn");
+    const mainBtn = document.getElementById("mainBtn");
+    const statusMsg = document.getElementById("statusMsg");
+
+    if (!popup || !mainBtn) return;
+
+    // Already verified details
+    if (nameInput) {
+        nameInput.value = studentStatus.name || "";
+        nameInput.style.display = "none";
+    }
+
+    if (emailInput) emailInput.style.display = "none";
+
+    if (phoneInput) {
+        phoneInput.value = studentStatus.phone || "";
+        phoneInput.style.display = "none";
+    }
+
+    if (otpInput) otpInput.style.display = "none";
+    if (otpTimer) otpTimer.style.display = "none";
+    if (resendBtn) resendBtn.style.display = "none";
+
+    // Hide close button until Proceed
+    const closeBtn = popup.querySelector("button");
+
+    if (closeBtn) closeBtn.style.display = "none";
+
+    // Popup message
+    if (statusMsg) {
+
+        statusMsg.innerHTML = classData.live
+            ? "🟢 Class is Live. You can proceed now."
+            : "⏳ Waiting for teacher to start class";
+
+        statusMsg.style.color =
+            classData.live ? "green" : "#2563eb";
+    }
+
+    mainBtn.style.display = "block";
+    mainBtn.disabled = false;
+    mainBtn.textContent = "Proceed for Demo";
+    mainBtn.style.background = "#16a34a";
+    mainBtn.style.color = "white";
+
+    mainBtn.onclick = function() {
+        proceedVerifiedDemo(course);
+    };
+
+    popup.style.display = "flex";
+}
+
+
+// ==========================================
+// VERIFIED STUDENT - PROCEED BUTTON
+// ==========================================
+
+async function proceedVerifiedDemo(course) {
+
+    const statusMsg = document.getElementById("statusMsg");
+    const mainBtn = document.getElementById("mainBtn");
+
+    if (!studentStatus?.otp_verified?.[course]) {
+        if (statusMsg) {
+            statusMsg.innerHTML = "⚠️ Please verify OTP first.";
+        }
+        return;
+    }
+
+    try {
+
+        const res = await fetch(
+            `/api/class-status?course=${encodeURIComponent(course)}`,
+            { cache: "no-store" }
+        );
+
+        const data = await res.json();
+
+        // Class not live yet
+        if (!data.live) {
+
+            if (statusMsg) {
+                statusMsg.innerHTML =
+                    "⏳ Waiting for teacher to start class";
+                statusMsg.style.color = "#2563eb";
+            }
+
+            return;
+        }
+
+        // Class is live
+        if (mainBtn) {
+            mainBtn.disabled = true;
+            mainBtn.textContent = "Starting Demo...";
+        }
+
+        verifiedPopupMode = false;
+
+        document.getElementById("demoPopup").style.display = "none";
+
+        startDemoSession(course);
+
+    } catch (error) {
+
+        console.error("Proceed Demo Error:", error);
+
+        if (statusMsg) {
+            statusMsg.innerHTML =
+                "⚠️ Unable to connect. Please try again.";
+        }
+
+        if (mainBtn) {
+            mainBtn.disabled = false;
+            mainBtn.textContent = "Proceed for Demo";
+        }
+    }
+}
+
 /* ======================================
    LIVE STATUS
 ====================================== */
@@ -3052,6 +3213,20 @@ await fetch(
 
 const data =
 await res.json();
+
+
+// AUTO OPEN POPUP FOR VERIFIED STUDENTS
+if (
+    studentStatus?.logged_in &&
+    studentStatus?.otp_verified?.[course] &&
+    !studentStatus?.demo_done?.[course] &&
+    (data.live || data.waiting_for_teacher) &&
+    !data.class_over
+) {
+
+    showVerifiedProceedPopup(course, data);
+}
+
 
 
 // 🔥 SAVE LIVE STATUS
@@ -4077,6 +4252,10 @@ try {
 }
   
  function closePopup(){
+     
+    if (verifiedPopupMode) {
+        return;
+    }
 
     document.getElementById("demoPopup")
     .style.display = "none";
@@ -4116,6 +4295,25 @@ async function openDemoPopup(course){
         (studentStatus?.redemo_paid || {})[course] || false;
 
     currentCourse = course;
+
+    // RESET VERIFIED POPUP MODE
+    verifiedPopupMode = false;
+    verifiedPopupCourse = "";
+    
+    // Restore normal OTP popup
+    const popupCloseBtn =
+        document.querySelector("#demoPopup button");
+    
+    if (popupCloseBtn) {
+        popupCloseBtn.style.display = "block";
+    }
+    
+    const normalMainBtn =
+        document.getElementById("mainBtn");
+    
+    if (normalMainBtn) {
+        normalMainBtn.onclick = handleOTP;
+    }
 
     // CHECK TODAY'S CLASS STATUS
     let classClosed = false;
