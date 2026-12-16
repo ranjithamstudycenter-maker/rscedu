@@ -2235,7 +2235,7 @@ updateUI(course);
 /* ======================================
    FREE DEMO — Phone OTP always required
 ====================================== */
-function startDemoSession(course){
+function startDemoSession(course, meetWindow = null){
 
 const phone=
 document.getElementById("phoneInput")?.value||
@@ -2518,14 +2518,15 @@ return;
 startDemoFlow(
 course,
 phone,
-key
+key,
+meetWindow
 );
 
 });
 
 }
 
-function startDemoFlow(course,phone,key){
+function startDemoFlow(course,phone,key, meetWindow = null){
 
 const timerDiv=document.getElementById("timer-"+course);
 const liveBadge=document.getElementById("live-"+course);
@@ -2576,6 +2577,10 @@ fetch(`/api/check-demo?course=${course}&phone=${phone}`)
 
 if(!data.meet_link){
 
+    if (meetWindow && !meetWindow.closed) {
+        meetWindow.close();
+    }
+
 document.getElementById(
 "statusMsg"
 ).innerHTML=
@@ -2590,10 +2595,15 @@ return;
 
 }
 
-window.open(
-data.meet_link,
-"_blank"
-);
+if (meetWindow && !meetWindow.closed) {
+
+    meetWindow.location.href = data.meet_link;
+
+} else {
+
+    window.open(data.meet_link, "_blank");
+
+}
 
 });
 
@@ -3144,14 +3154,27 @@ function showVerifiedProceedPopup(course, classData) {
 // VERIFIED STUDENT - PROCEED BUTTON
 // ==========================================
 
+
 async function proceedVerifiedDemo(course) {
 
     const statusMsg = document.getElementById("statusMsg");
     const mainBtn = document.getElementById("mainBtn");
+    const popup = document.getElementById("demoPopup");
 
     if (!studentStatus?.otp_verified?.[course]) {
         if (statusMsg) {
             statusMsg.innerHTML = "⚠️ Please verify OTP first.";
+        }
+        return;
+    }
+
+    // Open blank tab immediately to prevent popup blocking
+    const meetWindow = window.open("about:blank", "_blank");
+
+    if (!meetWindow) {
+        if (statusMsg) {
+            statusMsg.innerHTML =
+                "⚠️ Please allow popups for this website.";
         }
         return;
     }
@@ -3165,8 +3188,9 @@ async function proceedVerifiedDemo(course) {
 
         const data = await res.json();
 
-        // Class not live yet
-        if (!data.live) {
+        if (!data.live || !data.meet_link) {
+
+            meetWindow.close();
 
             if (statusMsg) {
                 statusMsg.innerHTML =
@@ -3177,38 +3201,32 @@ async function proceedVerifiedDemo(course) {
             return;
         }
 
-        // Class is live
         if (mainBtn) {
             mainBtn.disabled = true;
             mainBtn.textContent = "Starting Demo...";
         }
-        
-        const popup = document.getElementById("demoPopup");
-        
-        // If demo is already running, directly open its link
-        const demoRunningKey = "demo_running_" + course;
-        
-        if (localStorage.getItem(demoRunningKey)) {
-        
+
+        verifiedPopupMode = false;
+
+        if (popup) {
             popup.style.display = "none";
-        
-            window.open(data.meet_link, "_blank");
-        
-            verifiedPopupMode = false;
-        
+        }
+
+        const demoRunningKey = "demo_running_" + course;
+
+        if (localStorage.getItem(demoRunningKey)) {
+
+            meetWindow.location.href = data.meet_link;
             return;
         }
-        
-        // First-time demo start
-        verifiedPopupMode = false;
-        
-        popup.style.display = "none";
-        
-        startDemoSession(course);
+
+        startDemoSession(course, meetWindow);
 
     } catch (error) {
 
         console.error("Proceed Demo Error:", error);
+
+        meetWindow.close();
 
         if (statusMsg) {
             statusMsg.innerHTML =
@@ -3244,10 +3262,10 @@ if (
     studentStatus?.logged_in &&
     studentStatus?.otp_verified?.[course] &&
     !studentStatus?.demo_done?.[course] &&
+    !localStorage.getItem("demo_running_" + course) &&
     (data.live || data.waiting_for_teacher) &&
     !data.class_over
 ) {
-
     showVerifiedProceedPopup(course, data);
 }
 
