@@ -4231,7 +4231,7 @@ def student_portal_login():
             }), 403
 
         # Create authenticated portal session
-        session.clear()
+       
         session["portal_phone"] = phone
         session["portal_logged_in"] = True
 
@@ -4339,6 +4339,99 @@ def student_portal_dashboard():
     finally:
         conn.close()
 
+
+# =====================================================
+# STUDENT PORTAL - ATTENDANCE HISTORY API
+# =====================================================
+
+@app.route("/api/student-portal-attendance", methods=["GET"])
+def student_portal_attendance():
+
+    if not session.get("portal_logged_in"):
+        return jsonify({
+            "success": False,
+            "message": "Please login first."
+        }), 401
+
+    phone = session.get("portal_phone")
+
+    if not phone:
+        return jsonify({
+            "success": False,
+            "message": "Invalid student session."
+        }), 401
+
+    course = (request.args.get("course") or "").strip()
+    month = (request.args.get("month") or "").strip()
+
+    # Validate month format: YYYY-MM
+    if month:
+        try:
+            datetime.strptime(month, "%Y-%m")
+        except ValueError:
+            return jsonify({
+                "success": False,
+                "message": "Invalid month format. Use YYYY-MM."
+            }), 400
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        c = conn.cursor()
+
+        query = """
+            SELECT
+                course,
+                class_date,
+                duration_minutes,
+                attendance_status
+            FROM student_attendance
+            WHERE student_phone = ?
+        """
+
+        params = [phone]
+
+        if course:
+            query += " AND course = ?"
+            params.append(course)
+
+        if month:
+            query += " AND class_date LIKE ?"
+            params.append(month + "%")
+
+        query += " ORDER BY class_date DESC"
+
+        c.execute(query, params)
+
+        rows = c.fetchall()
+
+        attendance_records = []
+
+        for row in rows:
+            attendance_records.append({
+                "course": row["course"],
+                "class_date": row["class_date"],
+                "duration_minutes": row["duration_minutes"],
+                "attendance_status": row["attendance_status"]
+            })
+
+        return jsonify({
+            "success": True,
+            "total_classes": len(attendance_records),
+            "attendance": attendance_records
+        })
+
+    except Exception as e:
+        print("STUDENT ATTENDANCE ERROR:", str(e))
+
+        return jsonify({
+            "success": False,
+            "message": "Unable to load attendance history."
+        }), 500
+
+    finally:
+        conn.close()
 
 # =====================================================
 # STUDENT PORTAL LOGOUT
@@ -4616,6 +4709,36 @@ def finish_class_for_course(course, reason="automatic"):
             ) / 60
 
             # Minimum attendance: 50 minutes
+                        # ==========================================
+            # STUDENT PORTAL - SAVE ATTENDANCE HISTORY
+            # ==========================================
+
+            class_date = (
+                datetime.utcnow() + timedelta(hours=5, minutes=30)
+            ).strftime("%Y-%m-%d")
+
+            attendance_status = (
+                "Present" if attended_minutes >= 50 else "Partial"
+            )
+
+            c.execute("""
+                INSERT INTO student_attendance (
+                    student_phone,
+                    course,
+                    class_date,
+                    join_time,
+                    duration_minutes,
+                    attendance_status
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (
+                phone,
+                course,
+                class_date,
+                join_time,
+                round(attended_minutes, 2),
+                attendance_status
+            ))
             if attended_minutes >= 50:
             # ==========================================
             # PAID RE-DEMO STUDENT
