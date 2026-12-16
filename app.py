@@ -1063,7 +1063,27 @@ def init_db():
         percentage REAL DEFAULT 0
     )
     """)
-    
+        # =====================================================
+    # STUDENT PORTAL - ATTENDANCE HISTORY
+    # =====================================================
+
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS student_attendance (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_phone TEXT NOT NULL,
+            course TEXT NOT NULL,
+            class_date TEXT NOT NULL,
+            join_time REAL,
+            duration_minutes REAL DEFAULT 0,
+            attendance_status TEXT DEFAULT 'Absent',
+            recorded_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    c.execute("""
+        CREATE INDEX IF NOT EXISTS idx_student_attendance
+        ON student_attendance(student_phone, course, class_date)
+    """)
     conn.commit()
     conn.close()
 # =====================================================
