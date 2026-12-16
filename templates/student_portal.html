@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Portal | Ranjitham Study Center</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+header {
+    background: #123d75;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+.container {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 15px;
+}
+.panel {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.07);
+    margin-bottom: 20px;
+}
+input, select, button {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 15px;
+}
+button {
+    background: #1769aa;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+button:disabled { opacity: .6; cursor: not-allowed; }
+.logout { background: #dc2626; }
+.hidden { display: none; }
+.message { margin-top: 10px; font-size: 14px; }
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+    gap: 15px;
+}
+.stat {
+    background: #eff6ff;
+    padding: 18px;
+    border-radius: 10px;
+}
+.stat h3 { margin: 0 0 10px; color: #1d4ed8; }
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+th, td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 12px;
+    text-align: left;
+}
+th { background: #eff6ff; }
+.table-wrap { overflow-x: auto; }
+@media(max-width:600px) {
+    .panel { padding: 16px; }
+    th, td { padding: 9px; font-size: 13px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>Ranjitham Study Center</h2>
+    <p>Student Portal</p>
+</header>
+
+<div class="container">
+
+    <!-- LOGIN SECTION -->
+    <div class="panel" id="loginSection">
+        <h2>Student Login</h2>
+        <p>Login using your registered mobile number.</p>
+
+        <input
+            type="tel"
+            id="mobile"
+            placeholder="Enter 10-digit mobile number"
+            maxlength="10"
+        >
+
+        <div id="recaptcha-container"></div>
+
+        <button id="sendOtpBtn" onclick="sendOTP()">
+            Send OTP
+        </button>
+
+        <div id="otpSection" class="hidden">
+            <input
+                type="text"
+                id="otp"
+                placeholder="Enter OTP"
+                maxlength="6"
+            >
+            <button id="verifyBtn" onclick="verifyOTP()">
+                Verify OTP & Login
+            </button>
+        </div>
+
+        <div class="message" id="loginMessage"></div>
+    </div>
+
+    <!-- DASHBOARD SECTION -->
+    <div id="dashboardSection" class="hidden">
+
+        <div class="panel">
+            <h2>Student Dashboard</h2>
+            <p id="welcomeText"></p>
+            <button class="logout" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="panel">
+            <h3>My Courses</h3>
+            <div class="cards" id="courseCards"></div>
+        </div>
+
+        <div class="panel">
+            <h3>Attendance History</h3>
+
+            <label>Select Course</label>
+            <select id="courseFilter" onchange="loadAttendance()">
+                <option value="">All Courses</option>
+            </select>
+
+            <label>Select Month</label>
+            <input type="month" id="monthFilter"
+                   onchange="loadAttendance()">
+
+            <div class="cards">
+                <div class="stat">
+                    <h3>Total Records</h3>
+                    <strong id="totalClasses">0</strong>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Course</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceBody">
+                        <tr>
+                            <td colspan="4">No attendance records.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+// SAME FIREBASE PROJECT USED IN DEMO OTP
+const firebaseConfig = {
+    apiKey: "AIzaSyApsAgXKfNbe3-u2sO2jG_JfkMpmE0tCd0",
+    authDomain: "rscedu-45e74.firebaseapp.com",
+    projectId: "rscedu-45e74",
+    storageBucket: "rscedu-45e74.firebasestorage.app",
+    messagingSenderId: "127790699547",
+    appId: "1:127790699547:web:2fc02df876a7549b86d4be",
+    measurementId: "G-VZLPGY58ZL"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+let confirmationResult = null;
+let recaptchaVerifier = null;
+
+// Setup reCAPTCHA
+window.addEventListener("load", function () {
+    recaptchaVerifier = new firebase.auth.RecaptchaVerifier(
+        "recaptcha-container",
+        { size: "normal" }
+    );
+
+    recaptchaVerifier.render();
+});
+
+function showMessage(message, color = "red") {
+    const el = document.getElementById("loginMessage");
+    el.textContent = message;
+    el.style.color = color;
+}
+
+// SEND OTP
+async function sendOTP() {
+    const mobile = document.getElementById("mobile").value.trim();
+
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+        showMessage("Enter a valid 10-digit mobile number.");
+        return;
+    }
+
+    const btn = document.getElementById("sendOtpBtn");
+    btn.disabled = true;
+
+    try {
+        confirmationResult = await auth.signInWithPhoneNumber(
+            "+91" + mobile,
+            recaptchaVerifier
+        );
+
+        document.getElementById("otpSection").classList.remove("hidden");
+        showMessage("OTP sent successfully.", "green");
+
+    } catch (error) {
+        console.error(error);
+        showMessage(error.message);
+        if (recaptchaVerifier) {
+            try {
+                recaptchaVerifier.clear();
+            } catch(e) {}
+            recaptchaVerifier = new firebase.auth.RecaptchaVerifier(
+                "recaptcha-container",
+                { size: "normal" }
+            );
+            recaptchaVerifier.render();
+        }
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// VERIFY OTP AND LOGIN TO FLASK
+async function verifyOTP() {
+    const otp = document.getElementById("otp").value.trim();
+    const btn = document.getElementById("verifyBtn");
+
+    if (!/^\d{6}$/.test(otp)) {
+        showMessage("Enter the 6-digit OTP.");
+        return;
+    }
+
+    btn.disabled = true;
+
+    try {
+        const result = await confirmationResult.confirm(otp);
+        const idToken = await result.user.getIdToken();
+
+        const response = await fetch("/api/student-portal-login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ idToken: idToken })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Login failed.");
+        }
+
+        showMessage("Login successful.", "green");
+
+        await loadDashboard();
+
+    } catch (error) {
+        console.error(error);
+        showMessage(error.message || "OTP verification failed.");
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// LOAD DASHBOARD
+async function loadDashboard() {
+    const response = await fetch("/api/student-portal-dashboard", {
+        credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load dashboard.");
+    }
+
+    document.getElementById("loginSection").classList.add("hidden");
+    document.getElementById("dashboardSection").classList.remove("hidden");
+
+    document.getElementById("welcomeText").textContent =
+        "Welcome, " + data.student;
+
+    const cards = document.getElementById("courseCards");
+    const filter = document.getElementById("courseFilter");
+
+    cards.innerHTML = "";
+    filter.innerHTML = '<option value="">All Courses</option>';
+
+    data.courses.forEach(student => {
+        cards.innerHTML += `
+            <div class="stat">
+                <h3>${escapeHTML(student.course)}</h3>
+                <p>Student: ${escapeHTML(student.name)}</p>
+                <p>Hours Used: ${Number(student.hours_used || 0)}</p>
+                <p>Maximum Hours: ${Number(student.max_hours || 0)}</p>
+                <p>Plan Cycle: ${Number(student.plan_cycle || 1)}</p>
+            </div>
+        `;
+
+        const option = document.createElement("option");
+        option.value = student.course;
+        option.textContent = student.course;
+        filter.appendChild(option);
+    });
+
+    const now = new Date();
+    document.getElementById("monthFilter").value =
+        now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+
+    await loadAttendance();
+}
+
+// HTML ESCAPE
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// LOAD ATTENDANCE
+async function loadAttendance() {
+    const course = document.getElementById("courseFilter").value;
+    const month = document.getElementById("monthFilter").value;
+
+    const params = new URLSearchParams();
+
+    if (course) params.append("course", course);
+    if (month) params.append("month", month);
+
+    const response = await fetch(
+        "/api/student-portal-attendance?" + params.toString(),
+        { credentials: "same-origin" }
+    );
+
+    const data = await response.json();
+
+    const body = document.getElementById("attendanceBody");
+    body.innerHTML = "";
+
+    if (!response.ok || !data.success) {
+        body.innerHTML = `<tr><td colspan="4">Unable to load attendance.</td></tr>`;
+        return;
+    }
+
+    document.getElementById("totalClasses").textContent =
+        data.total_classes;
+
+    if (!data.attendance.length) {
+        body.innerHTML = `
+            <tr><td colspan="4">No attendance records found.</td></tr>
+        `;
+        return;
+    }
+
+    data.attendance.forEach(record => {
+        body.innerHTML += `
+            <tr>
+                <td>${escapeHTML(record.class_date)}</td>
+                <td>${escapeHTML(record.course)}</td>
+                <td>${Number(record.duration_minutes || 0).toFixed(1)} min</td>
+                <td>${escapeHTML(record.attendance_status)}</td>
+            </tr>
+        `;
+    });
+}
+
+// LOGOUT
+async function logout() {
+    try {
+        await fetch("/api/student-portal-logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+
+        await auth.signOut();
+
+        document.getElementById("dashboardSection").classList.add("hidden");
+        document.getElementById("loginSection").classList.remove("hidden");
+        document.getElementById("mobile").value = "";
+        document.getElementById("otp").value = "";
+        document.getElementById("otpSection").classList.add("hidden");
+
+        showMessage("Logged out successfully.", "green");
+
+    } catch (error) {
+        console.error(error);
+        alert("Logout failed. Please try again.");
+    }
+}
+</script>
+
+</body>
+</html>
