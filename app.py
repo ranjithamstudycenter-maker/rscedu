@@ -4886,32 +4886,31 @@ def faculty_class_timer():
 
     finally:
         conn.close()
-
+     
     # -----------------------------------------
     # FACULTY HAS NOT STARTED CLASS
     # -----------------------------------------
-
+    
     if not row or not row[0] or not row[1]:
-
-        # Scheduled start + 75 minutes passed
-        # but faculty never started the class
-        if schedule["registration_closed"]:
-
-            return jsonify({
-                "live": False,
-                "warning": False,
-                "ended": False,
-                "not_started": True,
-                "registration_closed": True,
-                "message": "Class Not Started for Today"
-            })
-
+    
+        can_start = schedule["waiting_for_teacher"]
+    
         return jsonify({
             "live": False,
             "warning": False,
             "ended": False,
-            "not_started": False,
-            "registration_closed": False
+            "not_started": True,
+            "registration_closed": schedule["registration_closed"],
+    
+            # FACULTY BUTTON CONTROL
+            "can_start": can_start,
+            "remaining_seconds": schedule["remaining_seconds"],
+    
+            "message": (
+                "Ready to start class"
+                if can_start
+                else "Waiting for scheduled time"
+            )
         })
 
     # -----------------------------------------
