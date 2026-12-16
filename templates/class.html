@@ -2754,7 +2754,16 @@ function enroll(course) {
 function closeEnroll(){
   document.getElementById("enrollPopup").style.display = "none";
 }
- 
+ // DEMO COMPLETION CHECK
+const demoDone =
+    studentStatus?.demo_done?.[selectedCourse] ||
+    studentStatus?.is_demo_user?.[selectedCourse];
+
+if (!demoDone) {
+    showMessage("⚠️ Attend Free Demo first");
+    closeEnroll();
+    return;
+}
 /* ======================================
    PAYMENT
 ====================================== */
