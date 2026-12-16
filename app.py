@@ -4157,7 +4157,184 @@ def join_live(course):
         return "Class not started"
 
     return redirect(meet_link)
-    
+
+
+# =====================================================
+# STUDENT PORTAL - FIREBASE OTP LOGIN
+# =====================================================
+
+@app.route("/api/student-portal-login", methods=["POST"])
+def student_portal_login():
+
+    data = request.get_json(silent=True) or {}
+
+    id_token = (data.get("idToken") or "").strip()
+
+    if not id_token:
+        return jsonify({
+            "success": False,
+            "message": "Firebase ID token is required."
+        }), 400
+
+    try:
+        # Verify Firebase ID token
+        decoded_token = auth.verify_id_token(id_token)
+
+        # Get verified phone number from Firebase
+        phone = decoded_token.get("phone_number")
+
+        if not phone:
+            return jsonify({
+                "success": False,
+                "message": "Verified phone number not found."
+            }), 401
+
+        # Check registered student in database
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        conn.row_factory = sqlite3.Row
+        c = conn.cursor()
+
+        c.execute("""
+            SELECT name, phone, course, enrolled
+            FROM students
+            WHERE phone = ?
+            AND enrolled = 1
+        """, (phone,))
+
+        students = c.fetchall()
+        conn.close()
+
+        if not students:
+            return jsonify({
+                "success": False,
+                "message": "No enrolled student account found."
+            }), 403
+
+        # Create authenticated portal session
+        session.clear()
+        session["portal_phone"] = phone
+        session["portal_logged_in"] = True
+
+        return jsonify({
+            "success": True,
+            "message": "Student Portal login successful.",
+            "phone": phone,
+            "students": [
+                {
+                    "name": row["name"],
+                    "course": row["course"]
+                }
+                for row in students
+            ]
+        })
+
+    except Exception as e:
+
+        print("STUDENT PORTAL LOGIN ERROR:", str(e))
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication failed."
+        }), 401
+
+# =====================================================
+# STUDENT PORTAL - DASHBOARD API
+# =====================================================
+
+@app.route("/api/student-portal-dashboard", methods=["GET"])
+def student_portal_dashboard():
+
+    if not session.get("portal_logged_in"):
+        return jsonify({
+            "success": False,
+            "message": "Please login first."
+        }), 401
+
+    phone = session.get("portal_phone")
+
+    if not phone:
+        return jsonify({
+            "success": False,
+            "message": "Invalid student session."
+        }), 401
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        c = conn.cursor()
+
+        c.execute("""
+            SELECT
+                name,
+                phone,
+                course,
+                enrolled,
+                hours_used,
+                max_hours,
+                payment_amount,
+                plan_cycle
+            FROM students
+            WHERE phone = ?
+            AND enrolled = 1
+            ORDER BY course
+        """, (phone,))
+
+        rows = c.fetchall()
+
+        if not rows:
+            return jsonify({
+                "success": False,
+                "message": "No enrolled courses found."
+            }), 404
+
+        student_courses = []
+
+        for row in rows:
+            student_courses.append({
+                "name": row["name"],
+                "phone": row["phone"],
+                "course": row["course"],
+                "enrolled": bool(row["enrolled"]),
+                "hours_used": row["hours_used"],
+                "max_hours": row["max_hours"],
+                "payment_amount": row["payment_amount"],
+                "plan_cycle": row["plan_cycle"]
+            })
+
+        return jsonify({
+            "success": True,
+            "student": student_courses[0]["name"],
+            "courses": student_courses
+        })
+
+    except Exception as e:
+        print("STUDENT DASHBOARD ERROR:", str(e))
+
+        return jsonify({
+            "success": False,
+            "message": "Unable to load dashboard."
+        }), 500
+
+    finally:
+        conn.close()
+
+
+# =====================================================
+# STUDENT PORTAL LOGOUT
+# =====================================================
+
+@app.route("/api/student-portal-logout", methods=["POST"])
+def student_portal_logout():
+
+    session.pop("portal_phone", None)
+    session.pop("portal_logged_in", None)
+
+    return jsonify({
+        "success": True,
+        "message": "Logged out successfully."
+    })
+
 # -------------------- STUDENT STATUS --------------------
 
 @app.route("/api/student-status")
