@@ -14,6 +14,8 @@ import random
 import requests
 import pandas as pd
 import smtplib
+import firebase_admin
+from firebase_admin import credentials, auth
 from openai import OpenAI
 from email.mime.text import MIMEText
 from datetime import datetime, timedelta
@@ -33,6 +35,8 @@ from reportlab.platypus import (
 )
 from email.message import EmailMessage
 from PyPDF2 import PdfReader
+
+
 
 
 # =====================================================
@@ -1433,6 +1437,37 @@ os.makedirs(
 )
 
 app.secret_key = os.environ.get("SECRET_KEY")
+
+# =====================================================
+# FIREBASE ADMIN INITIALIZATION
+# =====================================================
+
+firebase_admin_app = None
+
+firebase_json = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON")
+
+if firebase_json:
+    try:
+        firebase_config = json.loads(firebase_json)
+
+        firebase_credentials = credentials.Certificate(
+            firebase_config
+        )
+
+        firebase_admin_app = firebase_admin.initialize_app(
+            firebase_credentials
+        )
+
+        print("Firebase Admin initialized successfully")
+
+    except Exception as e:
+        raise RuntimeError(
+            f"Firebase Admin initialization failed: {e}"
+        )
+
+else:
+    print("WARNING: Firebase Service Account JSON not configured")
+
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
 # -------------------- IN-MEMORY STORES --------------------
