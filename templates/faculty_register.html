@@ -192,6 +192,27 @@
 
         textarea { min-height: 88px; resize: vertical; }
 
+                
+        input[type="date"] {
+            width: 100%;
+            min-height: 45px;
+            padding: 11px 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            outline: none;
+            color: #172554;
+            background: #fff;
+            font-family: "Segoe UI", Arial, sans-serif;
+            font-size: 13px;
+            transition: border-color .18s, box-shadow .18s;
+        }
+        
+        input[type="date"]:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+        }
+
+
         .choice-box { display: flex; flex-wrap: wrap; gap: 9px; }
 
         .choice {
