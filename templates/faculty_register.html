@@ -1,515 +1,696 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10265f">
     <title>Faculty Registration | Ranjitham Study Center</title>
 
     <style>
-        * {
+        :root {
+            --navy: #10265f;
+            --blue: #2457a7;
+            --blue-strong: #1746a2;
+            --ink: #172554;
+            --muted: #64748b;
+            --line: #dce5f1;
+            --surface: #ffffff;
+            --page: #f3f6fb;
+            --soft-blue: #eff6ff;
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
             margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+            padding: 34px 16px;
+            background:
+                radial-gradient(circle at 8% 4%, rgba(37, 99, 235, .10), transparent 27%),
+                radial-gradient(circle at 94% 18%, rgba(14, 165, 233, .08), transparent 24%),
+                var(--page);
+            color: var(--ink);
             font-family: "Segoe UI", Arial, sans-serif;
         }
 
-        body {
-            background: #f3f6fb;
-            color: #172554;
-            padding: 30px 15px;
+        .page-shell { max-width: 1020px; margin: 0 auto; }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            color: var(--navy);
+            font-weight: 800;
+            letter-spacing: .2px;
+        }
+
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            color: white;
+            background: linear-gradient(135deg, var(--navy), #3474cf);
+            box-shadow: 0 8px 18px rgba(16, 38, 95, .20);
+            font-size: 19px;
         }
 
         .container {
-            max-width: 950px;
-            margin: auto;
-            background: white;
-            border-radius: 18px;
             overflow: hidden;
-            box-shadow: 0 10px 35px rgba(15, 23, 42, 0.09);
+            background: var(--surface);
+            border: 1px solid rgba(203, 213, 225, .75);
+            border-radius: 22px;
+            box-shadow: 0 22px 65px rgba(15, 35, 75, .10);
         }
 
-        .header {
-            background: linear-gradient(120deg, #10265f, #2457a7);
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 38px 34px 34px;
             color: white;
-            padding: 32px;
             text-align: center;
+            background: linear-gradient(118deg, #0d2053 0%, #17428d 58%, #2871c8 100%);
         }
 
-        .header h1 {
-            font-size: 27px;
-            margin-bottom: 8px;
+        .hero::before, .hero::after {
+            content: "";
+            position: absolute;
+            border: 1px solid rgba(255,255,255,.13);
+            border-radius: 50%;
+            pointer-events: none;
         }
 
-        .header p {
-            color: #dbeafe;
+        .hero::before { width: 260px; height: 260px; right: -75px; top: -155px; }
+        .hero::after { width: 190px; height: 190px; left: -85px; bottom: -135px; }
+
+        .hero-content { position: relative; z-index: 1; }
+
+        .eyebrow {
+            display: inline-block;
+            margin-bottom: 12px;
+            padding: 6px 12px;
+            border: 1px solid rgba(255,255,255,.28);
+            border-radius: 999px;
+            color: #e5efff;
+            background: rgba(255,255,255,.09);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .hero h1 { margin: 0 0 9px; font-size: clamp(25px, 4vw, 34px); }
+        .hero p { margin: 0; color: #dbeafe; font-size: 14px; line-height: 1.6; }
+
+        .hero-note {
+            margin-top: 20px !important;
+            color: #fff !important;
+            font-weight: 600;
+        }
+
+        .form-content { padding: 34px; }
+
+        .intro {
+            margin: 0 0 26px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .section {
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 1px solid #edf1f7;
+        }
+
+        .section:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0 0 19px;
+        }
+
+        .section-number {
+            flex: 0 0 34px;
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            color: #1d4ed8;
+            background: #eaf2ff;
             font-size: 14px;
+            font-weight: 800;
         }
 
-        .form-content {
-            padding: 30px;
-        }
-
-        .section-title {
-            font-size: 18px;
-            font-weight: 700;
-            color: #173b78;
-            margin: 25px 0 18px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #e5edfa;
-        }
-
-        .section-title:first-child {
-            margin-top: 0;
-        }
+        .section-heading h2 { margin: 0; color: var(--navy); font-size: 17px; }
+        .section-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 18px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px 20px;
         }
 
-        .form-group {
-            margin-bottom: 5px;
-        }
+        .form-group { min-width: 0; }
+        .form-group.full { grid-column: 1 / -1; }
 
-        .form-group.full {
-            grid-column: 1 / -1;
-        }
-
-        label {
+        label.field-label {
             display: block;
-            font-size: 13px;
-            font-weight: 650;
             margin-bottom: 7px;
             color: #334155;
+            font-size: 12px;
+            font-weight: 750;
         }
 
-        input, select, textarea {
+        .required { color: #dc2626; }
+
+        input[type="text"], input[type="email"], input[type="tel"],
+        input[type="number"], input[type="password"], textarea {
             width: 100%;
-            padding: 12px 13px;
+            min-height: 45px;
+            padding: 11px 13px;
             border: 1px solid #cbd5e1;
-            border-radius: 8px;
+            border-radius: 10px;
             outline: none;
-            font-size: 14px;
-            background: white;
+            color: #172554;
+            background: #fff;
+            font: inherit;
+            font-size: 13px;
+            transition: border-color .18s, box-shadow .18s;
         }
 
-        input:focus, select:focus, textarea:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        input:focus, textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.12);
         }
 
-        textarea {
-            resize: vertical;
-            min-height: 85px;
-        }
+        textarea { min-height: 88px; resize: vertical; }
 
-        .choice-box {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
+        .choice-box { display: flex; flex-wrap: wrap; gap: 9px; }
 
         .choice {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 7px;
-            padding: 10px 13px;
-            background: #f8fafc;
-            border: 1px solid #dbe3ef;
-            border-radius: 8px;
-            font-size: 13px;
+            gap: 8px;
+            min-height: 39px;
+            padding: 9px 12px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            color: #334155;
+            background: #fbfdff;
+            font-size: 12px;
+            font-weight: 600;
             cursor: pointer;
+            transition: .18s ease;
         }
 
-        .choice input {
-            width: auto;
-            accent-color: #1d4ed8;
-        }
+        .choice:hover { border-color: #93b4e8; background: #f4f8ff; }
+        .choice input { margin: 0; accent-color: var(--blue-strong); }
 
-        .subject-card {
-            border: 1px solid #dbe3ef;
-            border-radius: 12px;
+        .subject-panel {
+            margin-top: 15px;
             padding: 17px;
-            margin-bottom: 15px;
+            border: 1px solid #e0e9f5;
+            border-radius: 13px;
             background: #fbfdff;
         }
 
-        .subject-card h3 {
-            font-size: 15px;
-            color: #1e40af;
-            margin-bottom: 13px;
-        }
-
-        .subject-card select {
-            margin-bottom: 12px;
-        }
-
-        .hint {
-            color: #64748b;
-            font-size: 12px;
-            margin-top: 6px;
-        }
+        .subject-panel h3 { margin: 0 0 13px; color: #1e40af; font-size: 13px; }
+        .subject-panel .form-group + .form-group { margin-top: 17px; }
+        .hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 
         .password-note {
-            background: #eff6ff;
+            margin-top: 13px;
+            padding: 12px 14px;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
             color: #1e40af;
-            padding: 12px;
-            border-radius: 8px;
+            background: var(--soft-blue);
             font-size: 12px;
-            margin-top: 10px;
+            line-height: 1.6;
         }
+
+        .resume-card {
+            padding: 20px;
+            border: 1px solid #d8e5f5;
+            border-radius: 15px;
+            background: linear-gradient(145deg, #f8fbff, #f1f6ff);
+        }
+
+        .resume-card-top {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            margin-bottom: 16px;
+        }
+
+        .resume-icon {
+            flex: 0 0 43px;
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            color: #1d4ed8;
+            background: #e1edff;
+            font-size: 21px;
+        }
+
+        .resume-card h3 { margin: 1px 0 5px; color: var(--navy); font-size: 14px; }
+        .resume-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+        .upload-zone {
+            display: block;
+            padding: 22px 16px;
+            border: 1.5px dashed #8eadd9;
+            border-radius: 12px;
+            background: #fff;
+            text-align: center;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+
+        .upload-zone:hover { border-color: #2563eb; background: #fafdff; }
+        .upload-symbol { display: block; margin-bottom: 7px; color: #2563eb; font-size: 25px; }
+        .upload-main { display: block; color: #1e3a8a; font-size: 13px; font-weight: 750; }
+        .upload-sub { display: block; margin-top: 5px; color: #64748b; font-size: 11px; }
+        .upload-zone input { display: none; }
+
+        .file-selected {
+            display: none;
+            margin-top: 11px;
+            padding: 10px 12px;
+            border: 1px solid #bbf7d0;
+            border-radius: 9px;
+            color: #166534;
+            background: #f0fdf4;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .file-selected.visible { display: block; }
+        .file-error { display: none; margin-top: 8px; color: #b91c1c; font-size: 12px; }
+        .file-error.visible { display: block; }
+
+        .declaration {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin-top: 25px;
+            color: #475569;
+            font-size: 12px;
+            line-height: 1.6;
+            cursor: pointer;
+        }
+
+        .declaration input { margin-top: 2px; accent-color: var(--blue-strong); }
 
         .submit-btn {
             width: 100%;
-            padding: 15px;
-            background: #1746a2;
-            color: white;
-            border: none;
-            border-radius: 9px;
-            font-size: 16px;
-            font-weight: 700;
+            min-height: 51px;
+            margin-top: 22px;
+            padding: 14px 20px;
+            border: 0;
+            border-radius: 11px;
+            color: #fff;
+            background: linear-gradient(110deg, #153d8f, #2866bd);
+            box-shadow: 0 9px 18px rgba(23,70,162,.18);
+            font-size: 14px;
+            font-weight: 800;
             cursor: pointer;
-            margin-top: 25px;
+            transition: transform .18s, box-shadow .18s;
         }
 
-        .submit-btn:hover {
-            background: #10357e;
-        }
+        .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 22px rgba(23,70,162,.24); }
 
         .status-box {
             display: none;
-            margin-top: 20px;
-            padding: 20px;
-            background: #fff7ed;
+            margin-top: 18px;
+            padding: 17px;
             border: 1px solid #fed7aa;
+            border-radius: 11px;
             color: #9a3412;
-            border-radius: 10px;
+            background: #fff7ed;
             text-align: center;
+            font-size: 13px;
+            line-height: 1.6;
         }
 
-        .status-box h3 {
-            margin-bottom: 7px;
-        }
+        .status-box h3 { margin: 0 0 5px; font-size: 15px; }
 
         .footer {
-            text-align: center;
-            padding: 20px;
-            font-size: 12px;
+            padding: 19px;
+            border-top: 1px solid #edf1f7;
             color: #64748b;
-            border-top: 1px solid #e5e7eb;
+            background: #fcfdff;
+            text-align: center;
+            font-size: 11px;
         }
 
-        @media(max-width: 650px) {
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .form-content {
-                padding: 20px;
-            }
-
-            .header h1 {
-                font-size: 22px;
-            }
+        @media (max-width: 680px) {
+            body { padding: 16px 10px; }
+            .hero { padding: 30px 18px 27px; }
+            .form-content { padding: 22px 17px; }
+            .form-grid { grid-template-columns: 1fr; gap: 15px; }
+            .form-group.full { grid-column: auto; }
+            .brand { margin-bottom: 13px; font-size: 14px; }
+            .section-heading h2 { font-size: 15px; }
+            .resume-card { padding: 15px; }
         }
     </style>
 </head>
 
 <body>
-
-<div class="container">
-
-    <div class="header">
-        <h1>Ranjitham Study Center</h1>
-        <p>Faculty Self-Registration Portal</p>
-        <p style="margin-top:12px;">
-            Join Our Academic Teaching Team
-        </p>
+<div class="page-shell">
+    <div class="brand">
+        <div class="brand-mark">R</div>
+        <span>RANJITHAM STUDY CENTER</span>
     </div>
 
-    <div class="form-content">
-
-        <form id="facultyForm">
-
-            <!-- PERSONAL DETAILS -->
-
-            <h2 class="section-title">1. Personal Information</h2>
-
-            <div class="form-grid">
-
-                <div class="form-group">
-                    <label>Full Name *</label>
-                    <input type="text" name="full_name" required
-                           placeholder="Enter your full name">
-                </div>
-
-                <div class="form-group">
-                    <label>Email Address *</label>
-                    <input type="email" name="email" required
-                           placeholder="example@gmail.com">
-                </div>
-
-                <div class="form-group">
-                    <label>Mobile Number *</label>
-                    <input type="tel" name="phone" required
-                           pattern="[6-9][0-9]{9}" maxlength="10"
-                           placeholder="10-digit mobile number">
-                </div>
-
-                <div class="form-group">
-                    <label>Qualification *</label>
-                    <input type="text" name="qualification" required
-                           placeholder="B.Sc., M.Sc., B.E., M.E., Ph.D.">
-                </div>
-
-                <div class="form-group">
-                    <label>Teaching Experience (Years) *</label>
-                    <input type="number" name="experience" min="0"
-                           max="60" required placeholder="e.g. 5">
-                </div>
-
-                <div class="form-group">
-                    <label>Current Institution</label>
-                    <input type="text" name="institution"
-                           placeholder="College / School name">
-                </div>
-
-                <div class="form-group full">
-                    <label>Address *</label>
-                    <textarea name="address" required
-                              placeholder="Enter your address"></textarea>
-                </div>
-
+    <main class="container">
+        <header class="hero">
+            <div class="hero-content">
+                <span class="eyebrow">Faculty Careers</span>
+                <h1>Faculty Registration</h1>
+                <p>Share your details and become part of our academic teaching team.</p>
+                <p class="hero-note">Your knowledge can shape a student's future.</p>
             </div>
+        </header>
 
-            <!-- TEACHING CATEGORY -->
+        <div class="form-content">
+            <p class="intro">
+                Complete the registration form carefully. Your application will be reviewed by
+                the Ranjitham Study Center administration before your faculty account is activated.
+            </p>
 
-            <h2 class="section-title">2. Teaching Category</h2>
+            <form id="facultyForm" enctype="multipart/form-data" novalidate>
+                <!-- 1. PERSONAL INFORMATION -->
+                <section class="section">
+                    <div class="section-heading">
+                        <span class="section-number">01</span>
+                        <div>
+                            <h2>Personal Information</h2>
+                            <p>Enter your contact and professional details.</p>
+                        </div>
+                    </div>
 
-            <div class="choice-box">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="field-label">Full Name <span class="required">*</span></label>
+                            <input type="text" name="full_name" required placeholder="Enter your full name" autocomplete="name">
+                        </div>
 
-                <label class="choice">
-                    <input type="radio" name="category"
-                           value="School" required
-                           onchange="updateCategory()">
-                    School Education
-                </label>
+                        <div class="form-group">
+                            <label class="field-label">Email Address <span class="required">*</span></label>
+                            <input type="email" name="email" required placeholder="example@gmail.com" autocomplete="email">
+                        </div>
 
-                <label class="choice">
-                    <input type="radio" name="category"
-                           value="Engineering"
-                           onchange="updateCategory()">
-                    Engineering Education
-                </label>
+                        <div class="form-group">
+                            <label class="field-label">Mobile Number <span class="required">*</span></label>
+                            <input type="tel" name="phone" required pattern="[6-9][0-9]{9}" maxlength="10"
+                                   placeholder="10-digit mobile number" autocomplete="tel">
+                        </div>
 
-                <label class="choice">
-                    <input type="radio" name="category"
-                           value="Both"
-                           onchange="updateCategory()">
-                    Both
-                </label>
+                        <div class="form-group">
+                            <label class="field-label">Highest Qualification <span class="required">*</span></label>
+                            <input type="text" name="qualification" required placeholder="e.g. M.Sc., M.E., Ph.D.">
+                        </div>
 
-            </div>
+                        <div class="form-group">
+                            <label class="field-label">Teaching Experience (Years) <span class="required">*</span></label>
+                            <input type="number" name="experience" min="0" max="60" required placeholder="e.g. 5">
+                        </div>
 
-            <!-- SCHOOL DETAILS -->
+                        <div class="form-group">
+                            <label class="field-label">Current Institution</label>
+                            <input type="text" name="institution" placeholder="School / College name">
+                        </div>
 
-            <div id="schoolSection" style="display:none;">
+                        <div class="form-group full">
+                            <label class="field-label">Address <span class="required">*</span></label>
+                            <textarea name="address" required placeholder="Enter your residential address"></textarea>
+                        </div>
+                    </div>
+                </section>
 
-                <h2 class="section-title">3. School Teaching Details</h2>
-
-                <div class="form-group">
-                    <label>Preferred Board(s) *</label>
+                <!-- 2. TEACHING CATEGORY -->
+                <section class="section">
+                    <div class="section-heading">
+                        <span class="section-number">02</span>
+                        <div>
+                            <h2>Teaching Category</h2>
+                            <p>Select the education category you wish to teach.</p>
+                        </div>
+                    </div>
 
                     <div class="choice-box">
-                        <label class="choice">
-                            <input type="checkbox" name="boards"
-                                   value="CBSE">
-                            CBSE
+                        <label class="choice"><input type="radio" name="category" value="School" required onchange="updateCategory()"> School Education</label>
+                        <label class="choice"><input type="radio" name="category" value="Engineering" onchange="updateCategory()"> Engineering Education</label>
+                        <label class="choice"><input type="radio" name="category" value="Both" onchange="updateCategory()"> Both</label>
+                    </div>
+                </section>
+
+                <!-- 3. SCHOOL DETAILS -->
+                <section id="schoolSection" class="section" style="display:none;">
+                    <div class="section-heading">
+                        <span class="section-number">03</span>
+                        <div>
+                            <h2>School Teaching Details</h2>
+                            <p>Choose your preferred board, classes and subjects.</p>
+                        </div>
+                    </div>
+
+                    <div class="subject-panel">
+                        <div class="form-group">
+                            <label class="field-label">Preferred Board(s) <span class="required">*</span></label>
+                            <div class="choice-box">
+                                <label class="choice"><input type="checkbox" name="boards" value="CBSE"> CBSE</label>
+                                <label class="choice"><input type="checkbox" name="boards" value="Matric"> Matric</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="field-label">Preferred Class(es) <span class="required">*</span></label>
+                            <div class="choice-box">
+                                <label class="choice"><input type="checkbox" name="school_classes" value="6"> Class 6</label>
+                                <label class="choice"><input type="checkbox" name="school_classes" value="7"> Class 7</label>
+                                <label class="choice"><input type="checkbox" name="school_classes" value="8"> Class 8</label>
+                                <label class="choice"><input type="checkbox" name="school_classes" value="9"> Class 9</label>
+                                <label class="choice"><input type="checkbox" name="school_classes" value="10"> Class 10</label>
+                                <label class="choice"><input type="checkbox" name="school_classes" value="11"> Class 11</label>
+                                <label class="choice"><input type="checkbox" name="school_classes" value="12"> Class 12</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="field-label">Preferred School Subject(s) <span class="required">*</span></label>
+                            <div class="choice-box">
+                                <label class="choice"><input type="checkbox" name="school_subjects" value="Mathematics"> Mathematics</label>
+                                <label class="choice"><input type="checkbox" name="school_subjects" value="Physics"> Physics</label>
+                                <label class="choice"><input type="checkbox" name="school_subjects" value="Chemistry"> Chemistry</label>
+                                <label class="choice"><input type="checkbox" name="school_subjects" value="Biology"> Biology</label>
+                                <label class="choice"><input type="checkbox" name="school_subjects" value="Computer Science"> Computer Science</label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. ENGINEERING DETAILS -->
+                <section id="engineeringSection" class="section" style="display:none;">
+                    <div class="section-heading">
+                        <span class="section-number">04</span>
+                        <div>
+                            <h2>Engineering Teaching Details</h2>
+                            <p>Select the engineering subjects you are qualified to teach.</p>
+                        </div>
+                    </div>
+
+                    <div class="subject-panel">
+                        <div class="form-group">
+                            <label class="field-label">Preferred Engineering Subject(s) <span class="required">*</span></label>
+                            <div class="choice-box">
+                                <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics I"> Engineering Mathematics I</label>
+                                <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics II"> Engineering Mathematics II</label>
+                                <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics III"> Engineering Mathematics III</label>
+                                <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics IV"> Engineering Mathematics IV</label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. RESUME UPLOAD -->
+                <section class="section">
+                    <div class="section-heading">
+                        <span class="section-number">05</span>
+                        <div>
+                            <h2>Upload Your Resume</h2>
+                            <p>Share your latest resume for the faculty application review.</p>
+                        </div>
+                    </div>
+
+                    <div class="resume-card">
+                        <div class="resume-card-top">
+                            <div class="resume-icon">▤</div>
+                            <div>
+                                <h3>Latest Resume / CV <span class="required">*</span></h3>
+                                <p>Upload your updated professional resume. This document will be available only to authorized RSC administrators for application review.</p>
+                            </div>
+                        </div>
+
+                        <label class="upload-zone" for="resume">
+                            <span class="upload-symbol">⇧</span>
+                            <span class="upload-main">Click to browse and upload your resume</span>
+                            <span class="upload-sub">PDF file only · Maximum size 5 MB</span>
+                            <input type="file" id="resume" name="resume" accept=".pdf,application/pdf" required>
                         </label>
 
-                        <label class="choice">
-                            <input type="checkbox" name="boards"
-                                   value="Matric">
-                            Matric
-                        </label>
+                        <div class="file-selected" id="fileSelected" aria-live="polite"></div>
+                        <div class="file-error" id="fileError" role="alert"></div>
+                        <p class="hint">Please ensure your resume is clear, updated and saved in PDF format.</p>
                     </div>
-                </div>
+                </section>
 
-                <br>
-
-                <div class="form-group">
-                    <label>Preferred Class(es) *</label>
-
-                    <div class="choice-box">
-                        <label class="choice"><input type="checkbox" name="school_classes" value="6"> Class 6</label>
-                        <label class="choice"><input type="checkbox" name="school_classes" value="7"> Class 7</label>
-                        <label class="choice"><input type="checkbox" name="school_classes" value="8"> Class 8</label>
-                        <label class="choice"><input type="checkbox" name="school_classes" value="9"> Class 9</label>
-                        <label class="choice"><input type="checkbox" name="school_classes" value="10"> Class 10</label>
-                        <label class="choice"><input type="checkbox" name="school_classes" value="11"> Class 11</label>
-                        <label class="choice"><input type="checkbox" name="school_classes" value="12"> Class 12</label>
+                <!-- 6. ACCOUNT SECURITY -->
+                <section class="section">
+                    <div class="section-heading">
+                        <span class="section-number">06</span>
+                        <div>
+                            <h2>Account Security</h2>
+                            <p>Create a password for your faculty account.</p>
+                        </div>
                     </div>
-                </div>
 
-                <br>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="field-label">Create Password <span class="required">*</span></label>
+                            <input type="password" id="password" name="password" minlength="8" required
+                                   placeholder="Minimum 8 characters" autocomplete="new-password">
+                        </div>
 
-                <div class="form-group">
-                    <label>Preferred School Subject(s) *</label>
-
-                    <div class="choice-box">
-                        <label class="choice"><input type="checkbox" name="school_subjects" value="Mathematics"> Mathematics</label>
-                        <label class="choice"><input type="checkbox" name="school_subjects" value="Physics"> Physics</label>
-                        <label class="choice"><input type="checkbox" name="school_subjects" value="Chemistry"> Chemistry</label>
-                        <label class="choice"><input type="checkbox" name="school_subjects" value="Biology"> Biology</label>
-                        <label class="choice"><input type="checkbox" name="school_subjects" value="Computer Science"> Computer Science</label>
+                        <div class="form-group">
+                            <label class="field-label">Confirm Password <span class="required">*</span></label>
+                            <input type="password" id="confirm_password" name="confirm_password" minlength="8"
+                                   required placeholder="Re-enter your password" autocomplete="new-password">
+                        </div>
                     </div>
-                </div>
 
-            </div>
-
-            <!-- ENGINEERING DETAILS -->
-
-            <div id="engineeringSection" style="display:none;">
-
-                <h2 class="section-title">4. Engineering Teaching Details</h2>
-
-                <div class="form-group">
-                    <label>Preferred Engineering Subject(s) *</label>
-
-                    <div class="choice-box">
-                        <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics I"> Engineering Mathematics I</label>
-                        <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics II"> Engineering Mathematics II</label>
-                        <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics III"> Engineering Mathematics III</label>
-                        <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics IV"> Engineering Mathematics IV</label>
+                    <div class="password-note">
+                        <strong>Privacy & security:</strong> Your password must be securely hashed before it is stored.
+                        RSC administrators will not be able to view your original password.
                     </div>
+                </section>
+
+                <label class="declaration">
+                    <input type="checkbox" name="declaration" value="yes" required>
+                    <span>I confirm that the information provided in this application is accurate and complete.</span>
+                </label>
+
+                <button type="submit" class="submit-btn">Submit Faculty Registration&nbsp; →</button>
+
+                <div class="status-box" id="statusBox" aria-live="polite">
+                    <h3>Registration form is ready</h3>
+                    <p>The registration UI is prepared. Submission will be enabled after the secure Flask backend is connected.</p>
                 </div>
+            </form>
+        </div>
 
-            </div>
-
-            <!-- PASSWORD -->
-
-            <h2 class="section-title">5. Account Security</h2>
-
-            <div class="form-grid">
-
-                <div class="form-group">
-                    <label>Create Password *</label>
-                    <input type="password" id="password"
-                           name="password" minlength="8"
-                           required placeholder="Minimum 8 characters">
-                </div>
-
-                <div class="form-group">
-                    <label>Confirm Password *</label>
-                    <input type="password" id="confirm_password"
-                           name="confirm_password" minlength="8"
-                           required placeholder="Re-enter password">
-                </div>
-
-            </div>
-
-            <div class="password-note">
-                Your password will be securely hashed before storage.
-                RSC administrators will not need your original password.
-            </div>
-
-            <label class="choice" style="margin-top:20px;">
-                <input type="checkbox" name="declaration"
-                       value="yes" required>
-                I confirm that the information provided above is correct.
-            </label>
-
-            <button type="submit" class="submit-btn">
-                Submit Faculty Registration
-            </button>
-
-            <div class="status-box" id="statusBox">
-                <h3>Registration Submitted Successfully!</h3>
-                <p>Your application is Pending Admin Approval.</p>
-                <p>You can log in after your account is approved.</p>
-            </div>
-
-        </form>
-
-    </div>
-
-    <div class="footer">
-        © 2026 Ranjitham Study Center. All Rights Reserved.
-    </div>
-
+        <footer class="footer">
+            © 2026 Ranjitham Study Center. All Rights Reserved.
+        </footer>
+    </main>
 </div>
 
 <script>
-
-function updateCategory() {
-
-    const category = document.querySelector(
-        'input[name="category"]:checked'
-    )?.value;
-
-    document.getElementById("schoolSection").style.display =
-        (category === "School" || category === "Both")
-        ? "block" : "none";
-
-    document.getElementById("engineeringSection").style.display =
-        (category === "Engineering" || category === "Both")
-        ? "block" : "none";
-}
-
-document.getElementById("facultyForm").addEventListener("submit",
-function(e) {
-
-    e.preventDefault();
-
-    const password = document.getElementById("password").value;
-    const confirmPassword =
-        document.getElementById("confirm_password").value;
-
-    if (password !== confirmPassword) {
-        alert("Passwords do not match.");
-        return;
+    function updateCategory() {
+        const category = document.querySelector('input[name="category"]:checked')?.value;
+        document.getElementById("schoolSection").style.display =
+            (category === "School" || category === "Both") ? "block" : "none";
+        document.getElementById("engineeringSection").style.display =
+            (category === "Engineering" || category === "Both") ? "block" : "none";
     }
 
-    const category = document.querySelector(
-        'input[name="category"]:checked'
-    );
+    const resumeInput = document.getElementById("resume");
+    const fileSelected = document.getElementById("fileSelected");
+    const fileError = document.getElementById("fileError");
+    const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-    if (!category) {
-        alert("Please select your teaching category.");
-        return;
+    resumeInput.addEventListener("change", function () {
+        fileError.textContent = "";
+        fileError.classList.remove("visible");
+        fileSelected.textContent = "";
+        fileSelected.classList.remove("visible");
+
+        const file = this.files[0];
+        if (!file) return;
+
+        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+        if (!isPdf) {
+            this.value = "";
+            showFileError("Please upload your resume in PDF format only.");
+            return;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+            this.value = "";
+            showFileError("The selected file exceeds 5 MB. Please choose a smaller PDF.");
+            return;
+        }
+
+        fileSelected.textContent = "✓ Selected: " + file.name + " (" + (file.size / (1024 * 1024)).toFixed(2) + " MB)";
+        fileSelected.classList.add("visible");
+    });
+
+    function showFileError(message) {
+        fileError.textContent = message;
+        fileError.classList.add("visible");
     }
 
-    if (
-        (category.value === "School" || category.value === "Both") &&
-        (
-            document.querySelectorAll('input[name="boards"]:checked').length === 0 ||
-            document.querySelectorAll('input[name="school_classes"]:checked').length === 0 ||
-            document.querySelectorAll('input[name="school_subjects"]:checked').length === 0
-        )
-    ) {
-        alert("Please select school board, class and subject.");
-        return;
-    }
+    document.getElementById("facultyForm").addEventListener("submit", function (e) {
+        e.preventDefault();
 
-    if (
-        (category.value === "Engineering" || category.value === "Both") &&
-        document.querySelectorAll(
-            'input[name="engineering_subjects"]:checked'
-        ).length === 0
-    ) {
-        alert("Please select at least one engineering subject.");
-        return;
-    }
+        const password = document.getElementById("password").value;
+        const confirmPassword = document.getElementById("confirm_password").value;
+        if (password !== confirmPassword) {
+            alert("Passwords do not match.");
+            document.getElementById("confirm_password").focus();
+            return;
+        }
 
-    alert(
-        "Registration form UI is ready. Backend connection is the next step."
-    );
+        const category = document.querySelector('input[name="category"]:checked');
+        if (!category) {
+            alert("Please select your teaching category.");
+            return;
+        }
 
-});
+        if ((category.value === "School" || category.value === "Both") &&
+            (document.querySelectorAll('input[name="boards"]:checked').length === 0 ||
+             document.querySelectorAll('input[name="school_classes"]:checked').length === 0 ||
+             document.querySelectorAll('input[name="school_subjects"]:checked').length === 0)) {
+            alert("Please select at least one school board, class and subject.");
+            return;
+        }
 
+        if ((category.value === "Engineering" || category.value === "Both") &&
+            document.querySelectorAll('input[name="engineering_subjects"]:checked').length === 0) {
+            alert("Please select at least one engineering subject.");
+            return;
+        }
+
+        if (!resumeInput.files.length) {
+            showFileError("Please upload your latest resume.");
+            resumeInput.focus();
+            return;
+        }
+
+        document.getElementById("statusBox").style.display = "block";
+        document.getElementById("statusBox").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
 </script>
-
 </body>
 </html>
