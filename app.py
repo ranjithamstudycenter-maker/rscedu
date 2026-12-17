@@ -4966,50 +4966,6 @@ def faculty_register():
         </html>
         """
 
-        
-        </style>
-        </head>
-        
-        <body>
-        
-        <div class="success-card">
-        
-            <div class="success-icon">'✓'</div>
-        
-            <h1>Registration Submitted Successfully!</h1>
-        
-            <p class="description">
-                Thank you for applying to Ranjitham Study Center.
-                Your faculty application has been received successfully.
-            </p>
-        
-            <div class="faculty-id">
-                <small>YOUR FACULTY APPLICATION ID</small>
-                <strong>{faculty_id}</strong>
-            </div>
-        
-            <div class="status">'●' Pending Approval</div>
-        
-            <p class="note">
-                Your application is waiting for RSC Admin review.
-                You will be able to access your faculty account after approval.
-            </p>
-        
-            <button class="close-btn" onclick="window.location.href='/'">
-                Close
-            </button>
-        
-            <div class="brand">
-                RANJITHAM STUDY CENTER
-            </div>
-        
-        </div>
-        
-        </body>
-        </html>
-        """
-
-
     except sqlite3.IntegrityError:
         if 'conn' in locals():
             conn.rollback()
