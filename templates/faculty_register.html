@@ -389,7 +389,11 @@
                 the Ranjitham Study Center administration before your faculty account is activated.
             </p>
 
-            <form id="facultyForm" enctype="multipart/form-data" novalidate>
+            <form id="facultyForm"
+                  method="POST"
+                  action="{{ url_for('faculty_register') }}"
+                  enctype="multipart/form-data"
+                  novalidate>
                 <!-- 1. PERSONAL INFORMATION -->
                 <section class="section">
                     <div class="section-heading">
@@ -715,8 +719,7 @@
             return;
         }
 
-        document.getElementById("statusBox").style.display = "block";
-        document.getElementById("statusBox").scrollIntoView({ behavior: "smooth", block: "center" });
+        this.submit();
     });
 </script>
 </body>
