@@ -1767,11 +1767,12 @@ document.addEventListener("DOMContentLoaded", () => {
 }
 
 .faculty-pending-count {
-    background: white;
-    padding: 14px 20px;
-    border-radius: 12px;
-    margin-bottom: 22px;
-    border: 1px solid #e2e8f0;
+    background: transparent;
+    padding: 0;
+    margin: 0 0 15px;
+    border: none;
+    text-align: center;
+    box-shadow: none;
 }
 
 .faculty-pending-count strong {
@@ -2072,9 +2073,11 @@ document.addEventListener("DOMContentLoaded", () => {
 .faculty-board-tabs {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    justify-content: center;
     gap: 12px;
-    margin: 15px 0 20px;
+    width: 100%;
+    margin: 15px auto 20px;
 }
 
 .faculty-board-tab {
@@ -2097,14 +2100,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
 .faculty-class-tabs {
     display: flex;
+    justify-content: center;
+    align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+    width: 100%;
     margin: 0;
 }
 .faculty-board-buttons {
     display: flex;
+    justify-content: center;
+    align-items: center;
     flex-wrap: wrap;
     gap: 10px;
+    width: 100%;
 }
 .faculty-class-tab {
     padding: 8px 15px;
