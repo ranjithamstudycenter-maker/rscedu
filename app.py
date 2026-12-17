@@ -1200,6 +1200,9 @@ def init_faculty_applications_db():
                 resume_filename TEXT NOT NULL,
                 resume_path TEXT NOT NULL,
 
+                photo_filename TEXT DEFAULT '',
+                photo_path TEXT DEFAULT '',
+
                 status TEXT DEFAULT 'Pending Approval',
                 rejection_reason TEXT DEFAULT '',
 
@@ -1207,7 +1210,28 @@ def init_faculty_applications_db():
                 reviewed_at TEXT
             )
         """)
-
+        # ==========================================
+        # FACULTY PHOTO COLUMN MIGRATION
+        # ==========================================
+        
+        c.execute("PRAGMA table_info(faculty_applications)")
+        
+        existing_columns = [
+            row[1] for row in c.fetchall()
+        ]
+        
+        if "photo_filename" not in existing_columns:
+            c.execute("""
+                ALTER TABLE faculty_applications
+                ADD COLUMN photo_filename TEXT DEFAULT ''
+            """)
+        
+        if "photo_path" not in existing_columns:
+            c.execute("""
+                ALTER TABLE faculty_applications
+                ADD COLUMN photo_path TEXT DEFAULT ''
+            """)
+            
         c.execute("""
             CREATE INDEX IF NOT EXISTS
             idx_faculty_application_status
@@ -1542,6 +1566,20 @@ FACULTY_RESUME_FOLDER = os.path.join(
 
 os.makedirs(
     FACULTY_RESUME_FOLDER,
+    exist_ok=True
+)
+
+# =====================================================
+# FACULTY PHOTO PRIVATE STORAGE
+# =====================================================
+
+FACULTY_PHOTO_FOLDER = os.path.join(
+    DATA_DIR,
+    "faculty_photos"
+)
+
+os.makedirs(
+    FACULTY_PHOTO_FOLDER,
     exist_ok=True
 )
 
