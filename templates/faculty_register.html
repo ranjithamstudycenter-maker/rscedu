@@ -469,6 +469,72 @@
                     </div>
                 </section>
 
+                                <!-- 2. PROFESSIONAL PROFILE PHOTO -->
+                <section class="section">
+                    <div class="section-heading">
+                        <span class="section-number">02</span>
+                        <div>
+                            <h2>Professional Profile Photo</h2>
+                            <p>Upload a recent, professional photograph.</p>
+                        </div>
+                    </div>
+
+                    <div class="resume-card">
+                        <div style="text-align:center;">
+                            <img
+                                id="photoPreview"
+                                alt="Faculty profile photo preview"
+                                style="
+                                    display:none;
+                                    width:130px;
+                                    height:150px;
+                                    object-fit:cover;
+                                    border-radius:12px;
+                                    border:3px solid #dbeafe;
+                                    margin:0 auto 15px;
+                                "
+                            >
+                        </div>
+
+                        <label class="upload-zone" for="facultyPhoto">
+                            <span class="upload-symbol">📷</span>
+                            <span class="upload-main">
+                                Upload Professional Profile Photo
+                            </span>
+                            <span class="upload-sub">
+                                JPG / JPEG / PNG only · Maximum 2 MB
+                            </span>
+
+                            <input
+                                type="file"
+                                id="facultyPhoto"
+                                name="faculty_photo"
+                                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                required
+                            >
+                        </label>
+
+                        <div
+                            class="file-selected"
+                            id="photoSelected"
+                            aria-live="polite"
+                        ></div>
+
+                        <div
+                            class="file-error"
+                            id="photoError"
+                            role="alert"
+                        ></div>
+
+                        <p class="hint">
+                            Use a recent passport-style photograph with a
+                            clear face, formal appearance and plain background.
+                            This photo will be used for your faculty profile
+                            after approval and your consent.
+                        </p>
+                    </div>
+                </section>
+                
                 <!-- 2. TEACHING CATEGORY -->
                 <section class="section">
                     <div class="section-heading">
@@ -652,6 +718,57 @@
     const fileError = document.getElementById("fileError");
     const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
+    // =====================================
+// FACULTY PROFILE PHOTO VALIDATION
+// =====================================
+
+const photoInput = document.getElementById("facultyPhoto");
+const photoPreview = document.getElementById("photoPreview");
+const photoSelected = document.getElementById("photoSelected");
+const photoError = document.getElementById("photoError");
+
+const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
+
+photoInput.addEventListener("change", function () {
+
+    photoError.textContent = "";
+    photoError.classList.remove("visible");
+
+    photoSelected.textContent = "";
+    photoSelected.classList.remove("visible");
+
+    photoPreview.style.display = "none";
+    photoPreview.removeAttribute("src");
+
+    const file = this.files[0];
+
+    if (!file) return;
+
+    const validTypes = ["image/jpeg", "image/png"];
+
+    if (!validTypes.includes(file.type)) {
+        this.value = "";
+        photoError.textContent = "Please upload JPG or PNG photo only.";
+        photoError.classList.add("visible");
+        return;
+    }
+
+    if (file.size > MAX_PHOTO_SIZE || file.size === 0) {
+        this.value = "";
+        photoError.textContent = "Photo must be between 1 byte and 2 MB.";
+        photoError.classList.add("visible");
+        return;
+    }
+
+    photoPreview.src = URL.createObjectURL(file);
+    photoPreview.style.display = "block";
+
+    photoSelected.textContent =
+        "✓ Selected: " + file.name;
+
+    photoSelected.classList.add("visible");
+});
+
     resumeInput.addEventListener("change", function () {
         fileError.textContent = "";
         fileError.classList.remove("visible");
@@ -733,7 +850,12 @@
             alert("Please select at least one engineering subject.");
             return;
         }
-
+        if (!photoInput.files.length) {
+            photoError.textContent = "Please upload your professional profile photo.";
+            photoError.classList.add("visible");
+            photoInput.focus();
+            return;
+        }
         if (!resumeInput.files.length) {
             showFileError("Please upload your latest resume.");
             resumeInput.focus();
