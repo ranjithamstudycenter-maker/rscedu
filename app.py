@@ -5028,6 +5028,101 @@ def admin_faculty_application_resume(application_id):
         download_name=application["resume_filename"]
     )
 
+
+# =====================================================
+# ADMIN - APPROVE / REJECT FACULTY APPLICATION
+# =====================================================
+
+@app.route(
+    "/admin/faculty-application/<int:application_id>/review",
+    methods=["POST"]
+)
+def review_faculty_application(application_id):
+
+    # Admin authentication
+    if not session.get("admin"):
+        return redirect("/admin")
+
+    action = request.form.get("action", "").strip().lower()
+    rejection_reason = request.form.get(
+        "rejection_reason", ""
+    ).strip()
+
+    if action not in ["approve", "reject"]:
+        abort(400)
+
+    # Rejection reason is compulsory
+    if action == "reject" and not rejection_reason:
+        return "Rejection reason is required.", 400
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+
+    try:
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT status
+            FROM faculty_applications
+            WHERE id = ?
+        """, (application_id,))
+
+        application = cursor.fetchone()
+
+        if not application:
+            abort(404)
+
+        current_status = application[0]
+
+        # Only pending applications can be reviewed
+        if current_status != "Pending Approval":
+            return "This application has already been reviewed.", 409
+
+        if action == "approve":
+
+            cursor.execute("""
+                UPDATE faculty_applications
+                SET status = 'Approved',
+                    rejection_reason = '',
+                    reviewed_at = ?
+                WHERE id = ?
+                  AND status = 'Pending Approval'
+            """, (
+                datetime.now().isoformat(),
+                application_id
+            ))
+
+        else:
+
+            cursor.execute("""
+                UPDATE faculty_applications
+                SET status = 'Rejected',
+                    rejection_reason = ?,
+                    reviewed_at = ?
+                WHERE id = ?
+                  AND status = 'Pending Approval'
+            """, (
+                rejection_reason,
+                datetime.now().isoformat(),
+                application_id
+            ))
+
+        if cursor.rowcount != 1:
+            conn.rollback()
+            return "Application status could not be updated.", 409
+
+        conn.commit()
+
+        return redirect(
+            url_for("admin_dashboard") +
+            "?tab=faculty-applications"
+        )
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
     
 @app.route("/teacher-login", methods=["GET", "POST"])
 def teacher_login():
