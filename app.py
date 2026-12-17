@@ -4974,7 +4974,7 @@ def faculty_register():
         
         <div class="success-card">
         
-            <div class="success-icon">✓</div>
+            <div class="success-icon">'✓'</div>
         
             <h1>Registration Submitted Successfully!</h1>
         
