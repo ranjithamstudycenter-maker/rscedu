@@ -4642,6 +4642,7 @@ def faculty_portal():
 def faculty_register():
 
     resume_path = None
+    photo_path = None
 
     try:
         # ---------------------------------
@@ -4760,6 +4761,62 @@ def faculty_register():
             resume.stream.seek(0)
 
         # ---------------------------------
+        # 5. PROFILE PHOTO VALIDATION
+        # ---------------------------------
+        
+        photo = request.files.get("faculty_photo")
+        
+        if not photo or not photo.filename:
+            return "Please upload your professional profile photo.", 400
+        
+        photo_filename = secure_filename(photo.filename)
+        
+        allowed_extensions = (".jpg", ".jpeg", ".png")
+        
+        if not photo_filename.lower().endswith(allowed_extensions):
+            return "Only JPG and PNG profile photos are allowed.", 400
+        
+        photo.stream.seek(0, os.SEEK_END)
+        photo_size = photo.stream.tell()
+        photo.stream.seek(0)
+        
+        if photo_size == 0 or photo_size > 2 * 1024 * 1024:
+            return "Profile photo must be between 1 byte and 2 MB.", 400
+        
+        # Verify actual image format
+        try:
+            from PIL import Image
+        
+            image = Image.open(photo.stream)
+            image.verify()
+        
+            if image.format not in ["JPEG", "PNG"]:
+                return "Invalid profile photo format.", 400
+        
+        except Exception:
+            return "Please upload a valid JPG or PNG image.", 400
+        
+        finally:
+            photo.stream.seek(0)
+        
+        # ---------------------------------
+        # 6. SAVE PROFILE PHOTO PRIVATELY
+        # ---------------------------------
+        
+        photo_extension = (
+            ".jpg" if image.format == "JPEG" else ".png"
+        )
+        
+        stored_photo_filename = f"{uuid.uuid4().hex}{photo_extension}"
+        
+        photo_path = os.path.join(
+            FACULTY_PHOTO_FOLDER,
+            stored_photo_filename
+        )
+        
+        photo.save(photo_path)
+        
+        # ---------------------------------
         # 5. SAVE RESUME PRIVATELY
         # ---------------------------------
         stored_filename = f"{uuid.uuid4().hex}.pdf"
@@ -4786,6 +4843,7 @@ def faculty_register():
                 school_classes, school_subjects,
                 engineering_subjects, password_hash,
                 resume_filename, resume_path,
+                photo_filename, photo_path,
                 status
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -4806,6 +4864,8 @@ def faculty_register():
             generate_password_hash(password),
             original_filename,
             resume_path,
+            photo_filename,
+            photo_path,
             "Pending Approval"
         ))
 
