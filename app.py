@@ -13,6 +13,7 @@ import csv
 import random
 import requests
 import pandas as pd
+import re
 import smtplib
 import firebase_admin
 from firebase_admin import credentials, auth
