@@ -1787,11 +1787,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 /* Board and class container */
+
+/* Board class section */
 .faculty-group {
-    width: fit-content;
+    width: 100%;
     max-width: 100%;
     margin-bottom: 18px;
-    background: white;
+    background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     overflow: hidden;
@@ -1799,7 +1801,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* Class heading */
 .faculty-group-title {
-    padding: 10px 14px;
+    padding: 12px 16px;
     color: #1e3a8a;
     background: #eff6ff;
     border-bottom: 1px solid #dbeafe;
@@ -1810,35 +1812,134 @@ document.addEventListener("DOMContentLoaded", () => {
 /* Four cards per row */
 .faculty-group-body {
     display: grid;
-    grid-template-columns: repeat(4, 300px);
-    gap: 12px;
-    padding: 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    padding: 15px;
+    align-items: stretch;
 }
 
-/* Compact faculty card */
-.faculty-app-card {
-    display: flex;
-    flex-direction: row-reverse;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    background: white;
-    min-width: 0;
-}
-
-@media(max-width: 1250px) {
+/* Tablet */
+@media(max-width: 1100px) {
     .faculty-group-body {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
-@media(max-width: 950px) {
+/* Small tablet */
+@media(max-width: 800px) {
     .faculty-group-body {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* Mobile */
+@media(max-width: 520px) {
+    .faculty-group-body {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* Compact faculty card */
+
+/* Professional compact faculty card */
+.faculty-app-card {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 13px;
+    background: #ffffff;
+    min-width: 0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.faculty-app-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.09);
+}
+
+/* Right-side faculty photo */
+.faculty-app-photo {
+    width: 82px;
+    height: 105px;
+    flex: 0 0 82px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 9px;
+    border: 1px solid #dbeafe;
+    background: #f1f5f9;
+}
+
+/* Faculty details */
+.faculty-app-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.faculty-app-details h3 {
+    color: #1e3a8a;
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0 0 9px;
+    overflow-wrap: anywhere;
+}
+
+.faculty-app-details p {
+    margin: 5px 0;
+    color: #475569;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+/* Action buttons */
+.faculty-app-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.faculty-small-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 7px;
+    padding: 7px 9px;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* Rejection field */
+.faculty-rejection-input {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 9px;
+    padding: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 11px;
+    resize: vertical;
+}
+
+@media(max-width: 520px) {
+    .faculty-app-photo {
+        width: 70px;
+        height: 90px;
+        flex-basis: 70px;
+    }
+}
+
 
 @media(max-width: 600px) {
     .faculty-group {
@@ -1848,53 +1949,6 @@ document.addEventListener("DOMContentLoaded", () => {
     .faculty-group-body {
         grid-template-columns: 1fr;
     }
-}
-
-.faculty-app-photo {
-    width: 115px;
-    height: 145px;
-    flex: 0 0 115px;
-    object-fit: cover;
-    object-position: center;
-    border-radius: 9px;
-    border: 1px solid #dbeafe;
-    background: #f1f5f9;
-}
-
-@media(max-width: 1100px) {
-    .faculty-group-body {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-@media(max-width: 800px) {
-    .faculty-group-body {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media(max-width: 520px) {
-    .faculty-group-body {
-        grid-template-columns: 1fr;
-    }
-}
-
-.faculty-app-details {
-    min-width: 0;
-    flex: 1;
-}
-
-.faculty-app-details h3 {
-    color: #1e3a8a;
-    font-size: 16px;
-    margin: 0 0 6px;
-}
-
-.faculty-app-details p {
-    margin: 4px 0;
-    color: #475569;
-    font-size: 12px;
-    overflow-wrap: anywhere;
 }
 
 .faculty-app-status {
@@ -1921,25 +1975,6 @@ document.addEventListener("DOMContentLoaded", () => {
     background: #fee2e2;
 }
 
-.faculty-app-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-top: 11px;
-}
-
-.faculty-small-btn {
-    display: inline-block;
-    border: 0;
-    border-radius: 7px;
-    padding: 7px 11px;
-    color: white;
-    font-size: 11px;
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
-}
-
 .faculty-resume-btn {
     background: #2563eb;
 }
@@ -1950,16 +1985,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 .faculty-reject-btn {
     background: #dc2626;
-}
-
-.faculty-rejection-input {
-    width: 100%;
-    min-height: 55px;
-    margin-top: 10px;
-    padding: 9px;
-    border: 1px solid #cbd5e1;
-    border-radius: 7px;
-    font-size: 12px;
 }
 
 .faculty-empty {
@@ -2042,6 +2067,58 @@ document.addEventListener("DOMContentLoaded", () => {
         height: 84px;
     }
 }
+
+
+.faculty-board-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 15px 0 20px;
+}
+
+.faculty-board-tab {
+    border: 1px solid #dbeafe;
+    background: white;
+    color: #1e3a8a;
+    padding: 10px 22px;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.faculty-board-tab:hover,
+.faculty-board-tab.active {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+.faculty-class-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 15px 0;
+}
+
+.faculty-class-tab {
+    padding: 8px 15px;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #1e3a8a;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.faculty-class-tab.active,
+.faculty-class-tab:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+    color: #ffffff;
+}
+
 </style>
 
 <div id="faculty-applications" class="tab-content">
@@ -2062,10 +2139,57 @@ document.addEventListener("DOMContentLoaded", () => {
         </span>
     </div>
 
-    {% set boards_list = ["CBSE", "Matric"] %}
+    {% set boards_list = ["CBSE", "Matric", "ICSE", "IGCSE"] %}
     {% set classes_list = ["6", "7", "8", "9", "10", "11", "12"] %}
+    
+    <div class="faculty-board-tabs">
+        
+        <div class="faculty-class-tabs" id="facultyClassTabs">
+            <button type="button"
+                    class="faculty-class-tab active"
+                    onclick="filterFacultyClass('all', this)">
+                All Classes
+            </button>
+        
+            {% for class_no in ["6","7","8","9","10","11","12"] %}
+                <button type="button"
+                        class="faculty-class-tab"
+                        onclick="filterFacultyClass('{{ class_no }}', this)">
+                    Class {{ class_no }}
+                </button>
+            {% endfor %}
+        </div>
+
+        <button type="button"
+                class="faculty-board-tab active"
+                onclick="showFacultyBoard('CBSE', this)">
+            CBSE
+        </button>
+    
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showFacultyBoard('Matric', this)">
+            Matric
+        </button>
+    
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showFacultyBoard('ICSE', this)">
+            ICSE
+        </button>
+    
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showFacultyBoard('IGCSE', this)">
+            IGCSE
+        </button>
+    </div>
 
     {% for board in boards_list %}
+
+    <div class="faculty-board-panel"
+         id="faculty-board-{{ board }}"
+         style="display:none;">
         {% for class_no in classes_list %}
 
             {% set ns = namespace(has_items=false) %}
@@ -2078,7 +2202,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             {% if ns.has_items %}
 
-                <div class="faculty-group">
+                <div class="faculty-group" data-class="{{ class_no }}">
 
                     <div class="faculty-group-title">
                         {{ board }} — Class {{ class_no }}
@@ -2236,6 +2360,7 @@ document.addEventListener("DOMContentLoaded", () => {
             {% endif %}
 
         {% endfor %}
+        </div>
     {% endfor %}
 
     {% if not faculty_applications %}
@@ -2319,6 +2444,71 @@ document.addEventListener("DOMContentLoaded", function () {
 function closeFacultyDeleteModal() {
     document.getElementById("facultyDeleteModal").style.display = "none";
 }
+function filterFacultyClass(selectedClass, clickedButton) {
+
+    const activePanel = Array.from(
+        document.querySelectorAll(".faculty-board-panel")
+    ).find(panel => panel.style.display === "block");
+
+    if (!activePanel) return;
+
+    activePanel.querySelectorAll(".faculty-group").forEach(group => {
+
+        if (
+            selectedClass === "all" ||
+            group.dataset.class === selectedClass
+        ) {
+            group.style.display = "block";
+        } else {
+            group.style.display = "none";
+        }
+
+    });
+
+    document.querySelectorAll(".faculty-class-tab").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    clickedButton.classList.add("active");
+}
+function showFacultyBoard(board, clickedButton) {
+
+    document.querySelectorAll(".faculty-board-panel").forEach(panel => {
+        panel.style.display = "none";
+    });
+
+    document.querySelectorAll(".faculty-board-tab").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    const selectedPanel = document.getElementById(
+        "faculty-board-" + board
+    );
+
+    if (selectedPanel) {
+        selectedPanel.style.display = "block";
+    }
+
+    clickedButton.classList.add("active");
+}
+// Reset class filter to All Classes
+const allClassesButton = document.querySelector(
+    ".faculty-class-tab"
+);
+
+if (allClassesButton) {
+    filterFacultyClass("all", allClassesButton);
+}
+// Default board
+document.addEventListener("DOMContentLoaded", function () {
+    const defaultButton = document.querySelector(
+        ".faculty-board-tab"
+    );
+
+    if (defaultButton) {
+        showFacultyBoard("CBSE", defaultButton);
+    }
+});
 
 
 </script>
