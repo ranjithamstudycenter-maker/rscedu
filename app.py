@@ -20,6 +20,7 @@ from openai import OpenAI
 from email.mime.text import MIMEText
 from datetime import datetime, timedelta
 from werkzeug.utils import secure_filename
+from werkzeug.security import generate_password_hash
 from openpyxl import load_workbook
 
 from io import BytesIO
@@ -1529,6 +1530,19 @@ os.makedirs(
 )
 
 app.secret_key = os.environ.get("SECRET_KEY")
+# =====================================================
+# FACULTY RESUME PRIVATE STORAGE
+# =====================================================
+
+FACULTY_RESUME_FOLDER = os.path.join(
+    DATA_DIR,
+    "faculty_resumes"
+)
+
+os.makedirs(
+    FACULTY_RESUME_FOLDER,
+    exist_ok=True
+)
 
 # =====================================================
 # FIREBASE ADMIN INITIALIZATION
@@ -4583,6 +4597,219 @@ def student_status():
 @app.route("/faculty")
 def faculty_portal():
     return render_template("faculty_register.html")
+
+
+@app.route("/faculty-register", methods=["POST"])
+def faculty_register():
+
+    resume_path = None
+
+    try:
+        # ---------------------------------
+        # 1. GET FORM DATA
+        # ---------------------------------
+        full_name = request.form.get("full_name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        phone = request.form.get("phone", "").strip()
+        dob = request.form.get("dob", "").strip()
+        qualification = request.form.get("qualification", "").strip()
+        experience = request.form.get("experience", "").strip()
+        institution = request.form.get("institution", "").strip()
+        address = request.form.get("address", "").strip()
+        category = request.form.get("category", "").strip()
+
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        boards = request.form.getlist("boards")
+        school_classes = request.form.getlist("school_classes")
+        school_subjects = request.form.getlist("school_subjects")
+        engineering_subjects = request.form.getlist("engineering_subjects")
+
+        # ---------------------------------
+        # 2. BASIC VALIDATION
+        # ---------------------------------
+        if not all([
+            full_name, email, phone, dob,
+            qualification, experience, address, category
+        ]):
+            return "Please fill all required fields.", 400
+
+        if len(full_name) < 4:
+            return "Full name must contain at least four characters.", 400
+
+        if not re.fullmatch(r"[6-9][0-9]{9}", phone):
+            return "Enter a valid 10-digit Indian mobile number.", 400
+
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            return "Enter a valid email address.", 400
+
+        try:
+            dob_date = datetime.strptime(dob, "%Y-%m-%d")
+            if dob_date.date() >= datetime.today().date():
+                return "Date of birth must be in the past.", 400
+        except ValueError:
+            return "Invalid date of birth.", 400
+
+        try:
+            experience_value = int(experience)
+            if experience_value < 0 or experience_value > 60:
+                return "Enter valid teaching experience.", 400
+        except ValueError:
+            return "Invalid teaching experience.", 400
+
+        if category not in ["School", "Engineering", "Both"]:
+            return "Invalid teaching category.", 400
+
+        if category in ["School", "Both"]:
+            if not boards or not school_classes or not school_subjects:
+                return "Select school boards, classes and subjects.", 400
+
+        if category in ["Engineering", "Both"]:
+            if not engineering_subjects:
+                return "Select at least one engineering subject.", 400
+
+        # ---------------------------------
+        # 3. PASSWORD VALIDATION
+        # ---------------------------------
+        first_four = full_name[:4]
+        expected_password = (
+            first_four[0].upper()
+            + first_four[1:].lower()
+            + dob_date.strftime("%d%m%Y")
+        )
+
+        if password != expected_password:
+            return "Password does not match the required format.", 400
+
+        if password != confirm_password:
+            return "Passwords do not match.", 400
+
+        # ---------------------------------
+        # 4. RESUME VALIDATION
+        # ---------------------------------
+        resume = request.files.get("resume")
+
+        if not resume or not resume.filename:
+            return "Please upload your resume.", 400
+
+        original_filename = secure_filename(resume.filename)
+
+        if not original_filename.lower().endswith(".pdf"):
+            return "PDF resume only is allowed.", 400
+
+        resume.stream.seek(0, os.SEEK_END)
+        file_size = resume.stream.tell()
+        resume.stream.seek(0)
+
+        if file_size == 0 or file_size > 5 * 1024 * 1024:
+            return "Resume must be between 1 byte and 5 MB.", 400
+
+        file_header = resume.stream.read(5)
+        resume.stream.seek(0)
+
+        if file_header != b"%PDF-":
+            return "The uploaded file is not a valid PDF.", 400
+
+        try:
+            pdf_reader = PdfReader(resume.stream)
+            if pdf_reader.is_encrypted or len(pdf_reader.pages) == 0:
+                return "Please upload a readable PDF resume.", 400
+        except Exception:
+            return "Unable to read the uploaded PDF.", 400
+        finally:
+            resume.stream.seek(0)
+
+        # ---------------------------------
+        # 5. SAVE RESUME PRIVATELY
+        # ---------------------------------
+        stored_filename = f"{uuid.uuid4().hex}.pdf"
+        resume_path = os.path.join(
+            FACULTY_RESUME_FOLDER,
+            stored_filename
+        )
+
+        resume.save(resume_path)
+
+        # ---------------------------------
+        # 6. DATABASE INSERT + FACULTY ID
+        # ---------------------------------
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        conn.execute("BEGIN IMMEDIATE")
+
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            INSERT INTO faculty_applications (
+                full_name, email, phone, dob,
+                qualification, experience, institution,
+                address, category, boards,
+                school_classes, school_subjects,
+                engineering_subjects, password_hash,
+                resume_filename, resume_path,
+                status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            full_name,
+            email,
+            phone,
+            dob,
+            qualification,
+            experience_value,
+            institution,
+            address,
+            category,
+            json.dumps(boards),
+            json.dumps(school_classes),
+            json.dumps(school_subjects),
+            json.dumps(engineering_subjects),
+            generate_password_hash(password),
+            original_filename,
+            resume_path,
+            "Pending Approval"
+        ))
+
+        application_id = cursor.lastrowid
+        faculty_id = f"FAC-{application_id:06d}"
+
+        cursor.execute("""
+            UPDATE faculty_applications
+            SET faculty_id = ?
+            WHERE id = ?
+        """, (faculty_id, application_id))
+
+        conn.commit()
+        conn.close()
+
+        return f"""
+        <h2>Registration Submitted Successfully</h2>
+        <p>Your Faculty ID: <strong>{faculty_id}</strong></p>
+        <p>Status: Pending Approval</p>
+        <p>Your application is waiting for RSC Admin review.</p>
+        """
+
+    except sqlite3.IntegrityError:
+        if 'conn' in locals():
+            conn.rollback()
+            conn.close()
+
+        if resume_path and os.path.exists(resume_path):
+            os.remove(resume_path)
+
+        return "Email address or mobile number is already registered.", 409
+
+    except Exception as e:
+        if 'conn' in locals():
+            conn.rollback()
+            conn.close()
+
+        if resume_path and os.path.exists(resume_path):
+            os.remove(resume_path)
+
+        print("FACULTY REGISTRATION ERROR:", str(e))
+        return "Registration failed due to a server error. Please try again.", 500
+
     
 @app.route("/teacher-login", methods=["GET", "POST"])
 def teacher_login():
