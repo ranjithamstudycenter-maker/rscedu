@@ -2071,8 +2071,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 .faculty-board-tabs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
     margin: 15px 0 20px;
 }
 
@@ -2098,9 +2099,13 @@ document.addEventListener("DOMContentLoaded", () => {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 15px 0;
+    margin: 0;
 }
-
+.faculty-board-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
 .faculty-class-tab {
     padding: 8px 15px;
     border: 1px solid #dbeafe;
@@ -2142,48 +2147,57 @@ document.addEventListener("DOMContentLoaded", () => {
     {% set boards_list = ["CBSE", "Matric", "ICSE", "IGCSE"] %}
     {% set classes_list = ["6", "7", "8", "9", "10", "11", "12"] %}
     
-    <div class="faculty-board-tabs">
-        
-        <div class="faculty-class-tabs" id="facultyClassTabs">
-            <button type="button"
-                    class="faculty-class-tab active"
-                    onclick="filterFacultyClass('all', this)">
-                All Classes
-            </button>
-        
-            {% for class_no in ["6","7","8","9","10","11","12"] %}
-                <button type="button"
-                        class="faculty-class-tab"
-                        onclick="filterFacultyClass('{{ class_no }}', this)">
-                    Class {{ class_no }}
-                </button>
-            {% endfor %}
-        </div>
+<div class="faculty-board-tabs">
+
+    <!-- BOARD BUTTONS - FIRST ROW -->
+    <div class="faculty-board-buttons">
 
         <button type="button"
                 class="faculty-board-tab active"
                 onclick="showFacultyBoard('CBSE', this)">
             CBSE
         </button>
-    
+
         <button type="button"
                 class="faculty-board-tab"
                 onclick="showFacultyBoard('Matric', this)">
             Matric
         </button>
-    
+
         <button type="button"
                 class="faculty-board-tab"
                 onclick="showFacultyBoard('ICSE', this)">
             ICSE
         </button>
-    
+
         <button type="button"
                 class="faculty-board-tab"
                 onclick="showFacultyBoard('IGCSE', this)">
             IGCSE
         </button>
+
     </div>
+
+    <!-- CLASS BUTTONS - SECOND ROW -->
+    <div class="faculty-class-tabs" id="facultyClassTabs">
+
+        <button type="button"
+                class="faculty-class-tab active"
+                onclick="filterFacultyClass('all', this)">
+            All Classes
+        </button>
+
+        {% for class_no in ["6","7","8","9","10","11","12"] %}
+            <button type="button"
+                    class="faculty-class-tab"
+                    onclick="filterFacultyClass('{{ class_no }}', this)">
+                Class {{ class_no }}
+            </button>
+        {% endfor %}
+
+    </div>
+
+</div>
 
     {% for board in boards_list %}
 
