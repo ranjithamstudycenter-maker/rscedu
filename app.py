@@ -4987,6 +4987,47 @@ def faculty_register():
         print("FACULTY REGISTRATION ERROR:", str(e))
         return "Registration failed due to a server error. Please try again.", 500
 
+
+@app.route("/admin/faculty-application/<int:application_id>/resume")
+def admin_faculty_application_resume(application_id):
+
+    # Admin login check
+    if not session.get("admin"):
+        return redirect("/admin")
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        application = conn.execute("""
+            SELECT resume_path, resume_filename
+            FROM faculty_applications
+            WHERE id = ?
+        """, (application_id,)).fetchone()
+
+    finally:
+        conn.close()
+
+    if not application:
+        abort(404)
+
+    stored_path = os.path.realpath(application["resume_path"])
+    allowed_folder = os.path.realpath(FACULTY_RESUME_FOLDER)
+
+    # Prevent access outside the private resume folder
+    if os.path.commonpath([allowed_folder, stored_path]) != allowed_folder:
+        abort(403)
+
+    if not os.path.isfile(stored_path):
+        abort(404)
+
+    return send_file(
+        stored_path,
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=application["resume_filename"]
+    )
+
     
 @app.route("/teacher-login", methods=["GET", "POST"])
 def teacher_login():
