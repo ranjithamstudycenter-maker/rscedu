@@ -5126,7 +5126,69 @@ def admin_faculty_application_resume(application_id):
         download_name=application["resume_filename"]
     )
 
+# =====================================================
+# ADMIN - VIEW FACULTY PROFILE PHOTO
+# =====================================================
 
+@app.route("/admin/faculty-application/<int:application_id>/photo")
+def admin_faculty_application_photo(application_id):
+
+    # Admin login check
+    if not session.get("admin"):
+        return redirect("/admin")
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        application = conn.execute("""
+            SELECT photo_path, photo_filename
+            FROM faculty_applications
+            WHERE id = ?
+        """, (application_id,)).fetchone()
+
+    finally:
+        conn.close()
+
+    if not application:
+        abort(404)
+
+    photo_path = application["photo_path"]
+
+    if not photo_path:
+        abort(404)
+
+    stored_path = os.path.realpath(photo_path)
+    allowed_folder = os.path.realpath(FACULTY_PHOTO_FOLDER)
+
+    # Prevent access outside private photo folder
+    if os.path.commonpath([
+        allowed_folder,
+        stored_path
+    ]) != allowed_folder:
+        abort(403)
+
+    if not os.path.isfile(stored_path):
+        abort(404)
+
+    extension = os.path.splitext(stored_path)[1].lower()
+
+    mime_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png"
+    }
+
+    mimetype = mime_types.get(extension)
+
+    if not mimetype:
+        abort(403)
+
+    return send_file(
+        stored_path,
+        mimetype=mimetype,
+        as_attachment=False
+    )
 # =====================================================
 # ADMIN - APPROVE / REJECT FACULTY APPLICATION
 # =====================================================
@@ -8095,27 +8157,50 @@ def admin_dashboard():
         faculty_cursor = faculty_conn.cursor()
     
         faculty_cursor.execute("""
-            SELECT
-                id,
-                faculty_id,
-                full_name,
-                email,
-                phone,
-                qualification,
-                experience,
-                category,
-                status,
-                rejection_reason,
-                reviewed_at,
-                submitted_at
-            FROM faculty_applications
-            ORDER BY submitted_at DESC
-        """)
-    
-        faculty_applications = [
-            dict(row)
-            for row in faculty_cursor.fetchall()
-        ]
+    SELECT
+        id,
+        faculty_id,
+        full_name,
+        email,
+        phone,
+        qualification,
+        experience,
+        boards,
+        school_classes,
+        school_subjects,
+        engineering_subjects,
+        photo_filename,
+        photo_path,
+        status,
+        rejection_reason,
+        reviewed_at,
+        submitted_at
+    FROM faculty_applications
+    ORDER BY submitted_at DESC
+""")
+
+faculty_applications = []
+
+for row in faculty_cursor.fetchall():
+
+    faculty = dict(row)
+
+    # Convert JSON data into Python lists
+    for field in [
+        "boards",
+        "school_classes",
+        "school_subjects",
+        "engineering_subjects"
+    ]:
+
+        try:
+            faculty[field] = json.loads(
+                faculty.get(field) or "[]"
+            )
+        except (TypeError, json.JSONDecodeError):
+            faculty[field] = []
+
+    faculty_applications.append(faculty)
     
     finally:
         faculty_conn.close()
