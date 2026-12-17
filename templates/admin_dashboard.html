@@ -1807,6 +1807,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
             <p><strong>Submitted:</strong> {{ faculty.submitted_at }}</p>
 
+            
+            <a
+                href="{{ url_for('admin_faculty_application_resume', application_id=faculty.id) }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                style="
+                    display:inline-block;
+                    margin-top:12px;
+                    padding:10px 16px;
+                    background:#2563eb;
+                    color:white;
+                    border-radius:8px;
+                    font-weight:600;
+                    text-decoration:none;
+                "
+            >
+                📄 View Resume PDF
+            </a>
+
+
             <div style="
                 margin-top:15px;
                 padding:8px 12px;
