@@ -4988,7 +4988,7 @@ def faculty_register():
                 <strong>{faculty_id}</strong>
             </div>
         
-            <div class="status">● Pending Approval</div>
+            <div class="status">'●' Pending Approval</div>
         
             <p class="note">
                 Your application is waiting for RSC Admin review.
