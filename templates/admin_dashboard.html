@@ -2165,6 +2165,31 @@ document.addEventListener("DOMContentLoaded", () => {
                                             </form>
 
                                         {% endif %}
+                                        
+                                            <!-- DELETE FACULTY APPLICATION -->
+                                            <form
+                                                method="POST"
+                                                action="{{ url_for(
+                                                    'delete_faculty_application',
+                                                    application_id=faculty.id
+                                                ) }}"
+                                                onsubmit="return confirm(
+                                                    'Are you sure you want to permanently delete this faculty application? This cannot be undone.'
+                                                );"
+                                                style="margin-top:10px;"
+                                            >
+                                                <button
+                                                    type="submit"
+                                                    class="faculty-small-btn"
+                                                    style="
+                                                        background:#991b1b;
+                                                        color:white;
+                                                        border:1px solid #991b1b;
+                                                    "
+                                                >
+                                                    Delete
+                                                </button>
+                                            </form>
 
                                         {% if faculty.status == "Rejected" and faculty.rejection_reason %}
                                             <p style="color:#b91c1c;margin-top:8px;">
