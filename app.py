@@ -8007,6 +8007,8 @@ def admin_dashboard():
                 experience,
                 category,
                 status,
+                rejection_reason,
+                reviewed_at,
                 submitted_at
             FROM faculty_applications
             ORDER BY submitted_at DESC
