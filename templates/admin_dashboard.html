@@ -1839,7 +1839,71 @@ document.addEventListener("DOMContentLoaded", () => {
             ">
                 {{ faculty.status }}
             </div>
+            {% if faculty.status == "Pending Approval" %}
 
+                <!-- APPROVE APPLICATION -->
+                <form
+                    method="POST"
+                    action="{{ url_for('review_faculty_application', application_id=faculty.id) }}"
+                    style="margin-top:15px;"
+                    onsubmit="return confirm('Approve this faculty application?');"
+                >
+                    <input type="hidden" name="action" value="approve">
+            
+                    <button type="submit" style="
+                        width:100%;
+                        padding:11px;
+                        background:#16a34a;
+                        color:white;
+                        border:none;
+                        border-radius:8px;
+                        font-weight:700;
+                        cursor:pointer;
+                    ">
+                        ✓ Approve Application
+                    </button>
+                </form>
+            
+                <!-- REJECT APPLICATION -->
+                <form
+                    method="POST"
+                    action="{{ url_for('review_faculty_application', application_id=faculty.id) }}"
+                    style="margin-top:12px;"
+                    onsubmit="return confirm('Reject this faculty application?');"
+                >
+                    <input type="hidden" name="action" value="reject">
+            
+                    <textarea
+                        name="rejection_reason"
+                        placeholder="Enter rejection reason (required)"
+                        required
+                        maxlength="500"
+                        style="
+                            width:100%;
+                            min-height:85px;
+                            padding:10px;
+                            border:1px solid #cbd5e1;
+                            border-radius:8px;
+                            resize:vertical;
+                        "
+                    ></textarea>
+            
+                    <button type="submit" style="
+                        width:100%;
+                        margin-top:8px;
+                        padding:11px;
+                        background:#dc2626;
+                        color:white;
+                        border:none;
+                        border-radius:8px;
+                        font-weight:700;
+                        cursor:pointer;
+                    ">
+                        ✕ Reject Application
+                    </button>
+                </form>
+            
+            {% endif %}
         </div>
 
         {% else %}
