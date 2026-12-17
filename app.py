@@ -4508,7 +4508,10 @@ def student_status():
         print("🔥 ERROR in student-status:", str(e))
         return jsonify({"logged_in": False})
 # -------------------- TEACHER --------------------
-
+@app.route("/faculty")
+def faculty_portal():
+    return render_template("faculty_register.html")
+    
 @app.route("/teacher-login", methods=["GET", "POST"])
 def teacher_login():
     error = ""
