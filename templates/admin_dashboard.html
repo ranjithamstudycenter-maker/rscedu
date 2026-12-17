@@ -2152,13 +2152,11 @@ document.addEventListener("DOMContentLoaded", () => {
                                                 rel="noopener noreferrer">
                                                 View Resume
                                             </a>
-                                            <button
+                                           <button
                                                 type="button"
                                                 class="faculty-small-btn faculty-delete-btn"
-                                                onclick="openFacultyDeleteModal(
-                                                    '{{ url_for('delete_faculty_application', application_id=faculty.id) }}',
-                                                    {{ faculty.full_name | tojson }}
-                                                )">
+                                                data-delete-url="{{ url_for('delete_faculty_application', application_id=faculty.id) }}"
+                                                data-faculty-name="{{ faculty.full_name }}">
                                                 Delete
                                             </button>
                                                 {% if faculty.status == "Pending Approval" %}
@@ -2289,21 +2287,39 @@ document.addEventListener("DOMContentLoaded", () => {
 
 <script>
 
-function openFacultyDeleteModal(deleteUrl, facultyName) {
 
-    document.getElementById("facultyDeleteForm").action = deleteUrl;
+document.addEventListener("DOMContentLoaded", function () {
 
-    document.getElementById("facultyDeleteMessage").textContent =
-        "Are you sure you want to permanently delete this faculty: "
-        + facultyName + "?";
+    const deleteButtons = document.querySelectorAll(
+        ".faculty-delete-btn"
+    );
 
-    document.getElementById("facultyDeleteModal").style.display = "flex";
-}
+    deleteButtons.forEach(function (button) {
+
+        button.addEventListener("click", function () {
+
+            const deleteUrl = this.dataset.deleteUrl;
+            const facultyName = this.dataset.facultyName;
+
+            document.getElementById("facultyDeleteForm").action =
+                deleteUrl;
+
+            document.getElementById("facultyDeleteMessage").textContent =
+                "Are you sure you want to permanently delete faculty: "
+                + facultyName + "?";
+
+            document.getElementById("facultyDeleteModal").style.display =
+                "flex";
+        });
+
+    });
+
+});
 
 function closeFacultyDeleteModal() {
-
     document.getElementById("facultyDeleteModal").style.display = "none";
 }
+
 
 </script>
 
