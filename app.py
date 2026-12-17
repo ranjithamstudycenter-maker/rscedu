@@ -8274,9 +8274,7 @@ def admin_dashboard():
     FROM faculty_applications
     ORDER BY submitted_at DESC
 """)
-
-faculty_applications = []
-
+   
 for row in faculty_cursor.fetchall():
 
     faculty = dict(row)
