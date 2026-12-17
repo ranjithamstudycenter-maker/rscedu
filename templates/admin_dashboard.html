@@ -1832,13 +1832,40 @@ document.addEventListener("DOMContentLoaded", () => {
                 padding:8px 12px;
                 display:inline-block;
                 border-radius:20px;
-                background:#fef3c7;
-                color:#92400e;
                 font-weight:700;
                 font-size:12px;
+                {% if faculty.status == 'Approved' %}
+                    background:#dcfce7;color:#15803d;
+                {% elif faculty.status == 'Rejected' %}
+                    background:#fee2e2;color:#dc2626;
+                {% else %}
+                    background:#fef3c7;color:#92400e;
+                {% endif %}
             ">
                 {{ faculty.status }}
             </div>
+
+            {% if faculty.status == "Rejected" and faculty.rejection_reason %}
+                <div style="
+                    margin-top:12px;
+                    padding:12px;
+                    background:#fff1f2;
+                    border:1px solid #fecdd3;
+                    border-radius:10px;
+                    color:#9f1239;
+                    font-size:13px;
+                ">
+                    <strong>Rejection Reason:</strong>
+                    <p style="margin-top:5px;">{{ faculty.rejection_reason }}</p>
+                </div>
+            {% endif %}
+            
+            {% if faculty.reviewed_at %}
+                <p style="margin-top:10px;color:#64748b;font-size:12px;">
+                    Reviewed on: {{ faculty.reviewed_at }}
+                </p>
+            {% endif %}
+             
             {% if faculty.status == "Pending Approval" %}
 
                 <!-- APPROVE APPLICATION -->
