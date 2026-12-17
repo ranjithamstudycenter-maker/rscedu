@@ -384,6 +384,97 @@
             .section-heading h2 { font-size: 15px; }
             .resume-card { padding: 15px; }
         }
+        
+        /* =====================================
+           COMPACT FACULTY REGISTRATION SECTIONS
+        ===================================== */
+        
+        /* Address field */
+        textarea[name="address"] {
+            min-height: 55px;
+            height: 55px;
+            padding: 9px 12px;
+            resize: vertical;
+        }
+        
+        /* Reduce vertical section spacing */
+        .section {
+            margin-top: 22px;
+            padding-top: 18px;
+        }
+        
+        .section-heading {
+            margin-bottom: 12px;
+        }
+        
+        /* Compact photo and resume outer boxes */
+        .resume-card {
+            padding: 12px;
+            border-radius: 12px;
+        }
+        
+        /* Compact upload area */
+        .upload-zone {
+            padding: 13px 12px;
+            border-radius: 10px;
+        }
+        
+        .upload-symbol {
+            font-size: 19px;
+            margin-bottom: 4px;
+        }
+        
+        .upload-main {
+            font-size: 12px;
+        }
+        
+        .upload-sub {
+            font-size: 10px;
+            margin-top: 3px;
+        }
+        
+        /* Resume heading spacing */
+        .resume-card-top {
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .resume-icon {
+            width: 36px;
+            height: 36px;
+            flex-basis: 36px;
+            font-size: 18px;
+        }
+        
+        /* Smaller profile photo preview */
+        #photoPreview {
+            width: 90px !important;
+            height: 105px !important;
+            margin-bottom: 8px !important;
+        }
+        
+        /* Compact information text */
+        .resume-card .hint {
+            margin-top: 5px;
+            font-size: 10px;
+            line-height: 1.4;
+        }
+        
+        /* Mobile adjustment */
+        @media (max-width: 680px) {
+            .resume-card {
+                padding: 10px;
+            }
+        
+            .upload-zone {
+                padding: 12px 8px;
+            }
+        
+            textarea[name="address"] {
+                min-height: 55px;
+            }
+        }
+
     </style>
 </head>
 
