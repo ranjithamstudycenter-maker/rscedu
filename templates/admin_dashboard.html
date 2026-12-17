@@ -593,6 +593,8 @@ iframe{
 
    <button onclick="showTab('faculty')">👨‍🏫 HR Management </button>
 
+   <button onclick="showTab('faculty-applications')"> 📩 Faculty Applications </button>
+
    <button onclick="showTab('salary')">💰 Salary </button>
 
 </div>
@@ -1711,6 +1713,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "classes",
         "feedback",
         "faculty",
+        "faculty-applications",
         "salary"
     ];
 
@@ -1735,7 +1738,108 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 });
+<!-- ==========================================
+     FACULTY APPLICATIONS
+========================================== -->
 
+<div id="faculty-applications" class="tab-content">
+
+    <h2 style="color:#1e3a8a;text-align:center;">
+        Faculty Applications
+    </h2>
+
+    <p style="text-align:center;color:#64748b;">
+        Review faculty registration applications
+    </p>
+
+    <div style="
+        background:white;
+        padding:18px 24px;
+        border-radius:14px;
+        margin:25px 0;
+        box-shadow:0 4px 15px rgba(0,0,0,0.05);
+    ">
+        <strong>Pending Applications:</strong>
+
+        <span style="
+            color:#d97706;
+            font-size:22px;
+            font-weight:700;
+            margin-left:10px;
+        ">
+            {{ faculty_applications | selectattr('status', 'equalto', 'Pending Approval') | list | length }}
+        </span>
+    </div>
+
+    <div style="
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+        gap:20px;
+    ">
+
+        {% for faculty in faculty_applications %}
+
+        <div style="
+            background:white;
+            padding:22px;
+            border-radius:16px;
+            border:1px solid #e2e8f0;
+            box-shadow:0 5px 18px rgba(0,0,0,0.05);
+        ">
+
+            <h3 style="color:#1e3a8a;margin-top:0;">
+                {{ faculty.full_name }}
+            </h3>
+
+            <p><strong>Faculty ID:</strong> {{ faculty.faculty_id }}</p>
+
+            <p><strong>Email:</strong> {{ faculty.email }}</p>
+
+            <p><strong>Mobile:</strong> {{ faculty.phone }}</p>
+
+            <p><strong>Qualification:</strong> {{ faculty.qualification }}</p>
+
+            <p><strong>Experience:</strong>
+                {{ faculty.experience }} years
+            </p>
+
+            <p><strong>Category:</strong> {{ faculty.category }}</p>
+
+            <p><strong>Submitted:</strong> {{ faculty.submitted_at }}</p>
+
+            <div style="
+                margin-top:15px;
+                padding:8px 12px;
+                display:inline-block;
+                border-radius:20px;
+                background:#fef3c7;
+                color:#92400e;
+                font-weight:700;
+                font-size:12px;
+            ">
+                {{ faculty.status }}
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <div style="
+            grid-column:1/-1;
+            text-align:center;
+            padding:45px;
+            background:white;
+            border-radius:15px;
+            color:#64748b;
+        ">
+            No faculty applications received yet.
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
 </script>
 </body>
 </html>
