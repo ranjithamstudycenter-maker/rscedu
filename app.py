@@ -7848,7 +7848,41 @@ def admin_dashboard():
     pending_salary_total = (
         pending_salary_total_paise / 100
     )
-
+    # ==========================================
+    # FACULTY APPLICATIONS - ADMIN REVIEW
+    # ==========================================
+    
+    faculty_applications = []
+    
+    faculty_conn = sqlite3.connect(DB_PATH, timeout=30)
+    faculty_conn.row_factory = sqlite3.Row
+    
+    try:
+        faculty_cursor = faculty_conn.cursor()
+    
+        faculty_cursor.execute("""
+            SELECT
+                id,
+                faculty_id,
+                full_name,
+                email,
+                phone,
+                qualification,
+                experience,
+                category,
+                status,
+                submitted_at
+            FROM faculty_applications
+            ORDER BY submitted_at DESC
+        """)
+    
+        faculty_applications = [
+            dict(row)
+            for row in faculty_cursor.fetchall()
+        ]
+    
+    finally:
+        faculty_conn.close()
     # ==========================================
     # RENDER ADMIN DASHBOARD
     # ==========================================
@@ -7856,6 +7890,7 @@ def admin_dashboard():
     return render_template(
         "admin_dashboard.html",
         summary=summary,
+        faculty_applications=faculty_applications,
         teachers=teachers,
         active_classes=active_classes,
         salary_db=salary_db,
