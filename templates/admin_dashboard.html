@@ -1917,7 +1917,65 @@ document.addEventListener("DOMContentLoaded", () => {
     color: #64748b;
     font-size: 13px;
 }
+.faculty-delete-btn {
+    background: #991b1b;
+}
 
+.faculty-delete-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    z-index: 99999;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+
+.faculty-delete-modal-content {
+    width: 100%;
+    max-width: 420px;
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+}
+
+.faculty-delete-modal-content h3 {
+    color: #991b1b;
+    margin-bottom: 12px;
+}
+
+.faculty-delete-modal-content p {
+    color: #475569;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.faculty-delete-modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.faculty-delete-modal-actions button {
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.faculty-delete-cancel {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.faculty-delete-confirm {
+    background: #dc2626;
+    color: white;
+}
 @media(max-width:600px) {
     .faculty-app-wrap {
         padding: 12px;
@@ -2043,8 +2101,16 @@ document.addEventListener("DOMContentLoaded", () => {
                                                 rel="noopener noreferrer">
                                                 View Resume
                                             </a>
-
-                                            {% if faculty.status == "Pending Approval" %}
+                                            <button
+                                                type="button"
+                                                class="faculty-small-btn faculty-delete-btn"
+                                                onclick="openFacultyDeleteModal(
+                                                    '{{ url_for('delete_faculty_application', application_id=faculty.id) }}',
+                                                    {{ faculty.full_name | tojson }}
+                                                )">
+                                                Delete
+                                            </button>
+                                                {% if faculty.status == "Pending Approval" %}
 
                                                 <form
                                                     method="POST"
@@ -2130,7 +2196,64 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </div>
 </div>
+<!-- FACULTY DELETE CONFIRMATION MODAL -->
 
+<div id="facultyDeleteModal" class="faculty-delete-modal">
+
+    <div class="faculty-delete-modal-content">
+
+        <h3>⚠️ Confirm Deletion</h3>
+
+        <p id="facultyDeleteMessage">
+            Are you sure you want to permanently delete this faculty?
+        </p>
+
+        <div class="faculty-delete-modal-actions">
+
+            <button
+                type="button"
+                class="faculty-delete-cancel"
+                onclick="closeFacultyDeleteModal()">
+                Cancel
+            </button>
+
+            <form
+                id="facultyDeleteForm"
+                method="POST">
+
+                <button
+                    type="submit"
+                    class="faculty-delete-confirm">
+                    Yes, Delete
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+function openFacultyDeleteModal(deleteUrl, facultyName) {
+
+    document.getElementById("facultyDeleteForm").action = deleteUrl;
+
+    document.getElementById("facultyDeleteMessage").textContent =
+        "Are you sure you want to permanently delete this faculty: "
+        + facultyName + "?";
+
+    document.getElementById("facultyDeleteModal").style.display = "flex";
+}
+
+function closeFacultyDeleteModal() {
+
+    document.getElementById("facultyDeleteModal").style.display = "none";
+}
+
+</script>
 
 </body>
 </html>
