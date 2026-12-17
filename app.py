@@ -5283,7 +5283,103 @@ def review_faculty_application(application_id):
 
     finally:
         conn.close()
-    
+
+
+# =====================================================
+# ADMIN - DELETE FACULTY APPLICATION / ACCOUNT
+# =====================================================
+
+@app.route(
+    "/admin/faculty-application/<int:application_id>/delete",
+    methods=["POST"]
+)
+def delete_faculty_application(application_id):
+
+    # Admin authentication
+    if not session.get("admin"):
+        return redirect("/admin")
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+
+    files_to_delete = []
+
+    try:
+        cursor = conn.cursor()
+
+        # Get faculty application details
+        application = cursor.execute("""
+            SELECT
+                id,
+                faculty_id,
+                full_name,
+                resume_path,
+                photo_path
+            FROM faculty_applications
+            WHERE id = ?
+        """, (application_id,)).fetchone()
+
+        if not application:
+            return "Faculty application not found.", 404
+
+        # Collect private files for deletion after DB commit
+        files_to_delete = [
+            (application["resume_path"], FACULTY_RESUME_FOLDER),
+            (application["photo_path"], FACULTY_PHOTO_FOLDER)
+        ]
+
+        # Delete only faculty application and its credentials
+        cursor.execute("""
+            DELETE FROM faculty_applications
+            WHERE id = ?
+        """, (application_id,))
+
+        if cursor.rowcount != 1:
+            conn.rollback()
+            return "Faculty deletion failed.", 500
+
+        conn.commit()
+
+        print(
+            "FACULTY APPLICATION DELETED:",
+            application["faculty_id"],
+            application["full_name"]
+        )
+
+    except Exception as e:
+
+        conn.rollback()
+
+        print("FACULTY DELETE ERROR:", str(e))
+
+        return "Unable to delete faculty application.", 500
+
+    finally:
+        conn.close()
+
+    # Delete private resume and photo safely
+    for stored_path, allowed_folder in files_to_delete:
+
+        if not stored_path:
+            continue
+
+        try:
+            real_path = os.path.realpath(stored_path)
+            real_folder = os.path.realpath(allowed_folder)
+
+            if (
+                os.path.commonpath([real_folder, real_path]) == real_folder
+                and os.path.isfile(real_path)
+            ):
+                os.remove(real_path)
+
+        except (ValueError, OSError) as e:
+            print("FACULTY FILE CLEANUP ERROR:", str(e))
+
+    return redirect(
+        url_for("admin_dashboard") + "?tab=faculty-applications"
+    )
+
 @app.route("/teacher-login", methods=["GET", "POST"])
 def teacher_login():
     error = ""
