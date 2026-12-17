@@ -1802,31 +1802,59 @@ document.addEventListener("DOMContentLoaded", () => {
     font-weight: 800;
 }
 
+
 .faculty-group-body {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
     padding: 16px;
 }
 
 .faculty-app-card {
     display: flex;
-    gap: 14px;
-    padding: 16px;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     background: #fff;
+    min-width: 0;
 }
 
 .faculty-app-photo {
-    width: 82px;
-    height: 100px;
-    flex-shrink: 0;
+    width: 100%;
+    height: 125px;
     object-fit: cover;
     border-radius: 9px;
     border: 1px solid #dbeafe;
     background: #f1f5f9;
 }
+
+.faculty-app-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+@media(max-width: 1100px) {
+    .faculty-group-body {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media(max-width: 800px) {
+    .faculty-group-body {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width: 520px) {
+    .faculty-group-body {
+        grid-template-columns: 1fr;
+    }
+}
+
 
 .faculty-app-details {
     min-width: 0;
@@ -2166,31 +2194,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                                         {% endif %}
                                         
-                                            <!-- DELETE FACULTY APPLICATION -->
-                                            <form
-                                                method="POST"
-                                                action="{{ url_for(
-                                                    'delete_faculty_application',
-                                                    application_id=faculty.id
-                                                ) }}"
-                                                onsubmit="return confirm(
-                                                    'Are you sure you want to permanently delete this faculty application? This cannot be undone.'
-                                                );"
-                                                style="margin-top:10px;"
-                                            >
-                                                <button
-                                                    type="submit"
-                                                    class="faculty-small-btn"
-                                                    style="
-                                                        background:#991b1b;
-                                                        color:white;
-                                                        border:1px solid #991b1b;
-                                                    "
-                                                >
-                                                    Delete
-                                                </button>
-                                            </form>
-
+                                            
                                         {% if faculty.status == "Rejected" and faculty.rejection_reason %}
                                             <p style="color:#b91c1c;margin-top:8px;">
                                                 <strong>Reason:</strong>
