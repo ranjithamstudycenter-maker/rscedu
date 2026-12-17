@@ -474,7 +474,140 @@
                 min-height: 55px;
             }
         }
+/* ADDRESS - COMPACT RECTANGLE */
+textarea[name="address"] {
+    width: 100%;
+    height: 78px;
+    min-height: 78px;
+    padding: 10px 12px;
+    resize: vertical;
+}
 
+/* PERSONAL HEADING */
+.personal-heading {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    min-height: 135px;
+    padding-right: 145px;
+}
+
+/* PHOTO - TOP RIGHT */
+.profile-photo-compact {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 115px;
+    text-align: center;
+}
+
+.profile-photo-compact #photoPreview {
+    display: none;
+    width: 90px;
+    height: 105px;
+    object-fit: cover;
+    margin: 0 auto 5px;
+    border: 2px solid #dbeafe;
+    border-radius: 9px;
+}
+
+.photo-upload-label {
+    width: 100%;
+    min-height: 105px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 5px;
+    border: 1px dashed #8eadd9;
+    border-radius: 10px;
+    background: #f8fbff;
+    color: #1e3a8a;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.photo-upload-label:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.photo-upload-label input {
+    display: none;
+}
+
+.photo-camera {
+    font-size: 21px;
+}
+
+.photo-upload-label small {
+    color: #64748b;
+    font-size: 9px;
+    font-weight: 400;
+}
+
+/* COMPACT RESUME */
+.resume-card {
+    padding: 12px;
+    border-radius: 11px;
+}
+
+.resume-card-top {
+    gap: 9px;
+    margin-bottom: 8px;
+}
+
+.resume-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    font-size: 17px;
+}
+
+.upload-zone {
+    padding: 10px 12px;
+    border-radius: 9px;
+}
+
+.upload-symbol {
+    font-size: 18px;
+    margin-bottom: 3px;
+}
+
+.upload-main {
+    font-size: 12px;
+}
+
+.upload-sub {
+    margin-top: 3px;
+    font-size: 10px;
+}
+
+.resume-card .hint {
+    margin-top: 5px;
+    font-size: 10px;
+}
+
+/* MOBILE */
+@media (max-width: 680px) {
+    .personal-heading {
+        padding-right: 0;
+        padding-bottom: 125px;
+    }
+
+    .profile-photo-compact {
+        top: 58px;
+        right: 0;
+        width: 105px;
+    }
+
+    textarea[name="address"] {
+        height: 78px;
+        min-height: 78px;
+    }
+}
     </style>
 </head>
 
@@ -508,13 +641,43 @@
                   novalidate>
                 <!-- 1. PERSONAL INFORMATION -->
                 <section class="section">
-                    <div class="section-heading">
-                        <span class="section-number">01</span>
-                        <div>
-                            <h2>Personal Information</h2>
-                            <p>Enter your contact and professional details.</p>
-                        </div>
+                    
+                <div class="section-heading personal-heading">
+                    <span class="section-number">01</span>
+                
+                    <div>
+                        <h2>Personal Information</h2>
+                        <p>Enter your contact and professional details.</p>
                     </div>
+                
+                    <!-- PROFILE PHOTO - TOP RIGHT -->
+                    <div class="profile-photo-compact">
+                
+                        <img id="photoPreview"
+                             alt="Faculty profile photo preview">
+                
+                        <label class="photo-upload-label" for="facultyPhoto">
+                            <span class="photo-camera">📷</span>
+                            <span>Upload Photo</span>
+                            <small>JPG / PNG · 2 MB</small>
+                
+                            <input type="file"
+                                   id="facultyPhoto"
+                                   name="faculty_photo"
+                                   accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                   required>
+                        </label>
+                
+                        <div class="file-selected"
+                             id="photoSelected"
+                             aria-live="polite"></div>
+                
+                        <div class="file-error"
+                             id="photoError"
+                             role="alert"></div>
+                    </div>
+                </div>
+
 
                     <div class="form-grid">
                         <div class="form-group">
@@ -560,72 +723,7 @@
                     </div>
                 </section>
 
-                                <!-- 2. PROFESSIONAL PROFILE PHOTO -->
-                <section class="section">
-                    <div class="section-heading">
-                        <span class="section-number">02</span>
-                        <div>
-                            <h2>Professional Profile Photo</h2>
-                            <p>Upload a recent, professional photograph.</p>
-                        </div>
-                    </div>
-
-                    <div class="resume-card">
-                        <div style="text-align:center;">
-                            <img
-                                id="photoPreview"
-                                alt="Faculty profile photo preview"
-                                style="
-                                    display:none;
-                                    width:130px;
-                                    height:150px;
-                                    object-fit:cover;
-                                    border-radius:12px;
-                                    border:3px solid #dbeafe;
-                                    margin:0 auto 15px;
-                                "
-                            >
-                        </div>
-
-                        <label class="upload-zone" for="facultyPhoto">
-                            <span class="upload-symbol">📷</span>
-                            <span class="upload-main">
-                                Upload Professional Profile Photo
-                            </span>
-                            <span class="upload-sub">
-                                JPG / JPEG / PNG only · Maximum 2 MB
-                            </span>
-
-                            <input
-                                type="file"
-                                id="facultyPhoto"
-                                name="faculty_photo"
-                                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                                required
-                            >
-                        </label>
-
-                        <div
-                            class="file-selected"
-                            id="photoSelected"
-                            aria-live="polite"
-                        ></div>
-
-                        <div
-                            class="file-error"
-                            id="photoError"
-                            role="alert"
-                        ></div>
-
-                        <p class="hint">
-                            Use a recent passport-style photograph with a
-                            clear face, formal appearance and plain background.
-                            This photo will be used for your faculty profile
-                            after approval and your consent.
-                        </p>
-                    </div>
-                </section>
-                
+               
                 <!-- 2. TEACHING CATEGORY -->
                 <section class="section">
                     <div class="section-heading">
