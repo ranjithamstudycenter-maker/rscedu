@@ -4772,7 +4772,7 @@ def faculty_register():
         ))
 
         application_id = cursor.lastrowid
-        faculty_id = f"FAC-{application_id:06d}"
+        faculty_id = f"RSC-{datetime.now().year}-{application_id:05d}"
 
         cursor.execute("""
             UPDATE faculty_applications
@@ -4783,12 +4783,190 @@ def faculty_register():
         conn.commit()
         conn.close()
 
+        
         return f"""
-        <h2>Registration Submitted Successfully</h2>
-        <p>Your Faculty ID: <strong>{faculty_id}</strong></p>
-        <p>Status: Pending Approval</p>
-        <p>Your application is waiting for RSC Admin review.</p>
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Registration Successful | RSC</title>
+        
+        <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #eaf1ff, #f7f9ff, #e8f4ff);
+        }
+        
+        .success-card {
+            width: 100%;
+            max-width: 520px;
+            padding: 42px 35px;
+            text-align: center;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 22px;
+            box-shadow: 0 20px 60px rgba(16, 38, 95, 0.13);
+        }
+        
+        .success-icon {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            color: #ffffff;
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            font-size: 38px;
+            box-shadow: 0 8px 22px rgba(34, 197, 94, 0.22);
+        }
+        
+        h1 {
+            margin: 0 0 12px;
+            color: #10265f;
+            font-size: 25px;
+        }
+        
+        .description {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+        
+        .faculty-id {
+            margin: 26px 0 18px;
+            padding: 19px;
+            border: 1px dashed #8db3ed;
+            border-radius: 13px;
+            background: #f3f7ff;
+        }
+        
+        .faculty-id small {
+            display: block;
+            margin-bottom: 8px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        
+        .faculty-id strong {
+            color: #1746a2;
+            font-size: 25px;
+            letter-spacing: 1px;
+        }
+        
+        .status {
+            display: inline-block;
+            margin: 5px 0 15px;
+            padding: 8px 17px;
+            border-radius: 30px;
+            color: #92400e;
+            background: #fef3c7;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        
+        .note {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        
+        .close-btn {
+            width: 100%;
+            margin-top: 25px;
+            padding: 14px;
+            border: none;
+            border-radius: 11px;
+            color: white;
+            background: linear-gradient(110deg, #153d8f, #2866bd);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        .close-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(23, 70, 162, 0.2);
+        }
+        
+        .brand {
+            margin-top: 22px;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        
+        @media(max-width: 480px) {
+            .success-card {
+                padding: 32px 22px;
+            }
+        
+            h1 {
+                font-size: 22px;
+            }
+        
+            .faculty-id strong {
+                font-size: 21px;
+            }
+        }
+        </style>
+        </head>
+        
+        <body>
+        
+        <div class="success-card">
+        
+            <div class="success-icon">✓</div>
+        
+            <h1>Registration Submitted Successfully!</h1>
+        
+            <p class="description">
+                Thank you for applying to Ranjitham Study Center.
+                Your faculty application has been received successfully.
+            </p>
+        
+            <div class="faculty-id">
+                <small>YOUR FACULTY APPLICATION ID</small>
+                <strong>{faculty_id}</strong>
+            </div>
+        
+            <div class="status">● Pending Approval</div>
+        
+            <p class="note">
+                Your application is waiting for RSC Admin review.
+                You will be able to access your faculty account after approval.
+            </p>
+        
+            <button class="close-btn" onclick="window.location.href='/'">
+                Close
+            </button>
+        
+            <div class="brand">
+                RANJITHAM STUDY CENTER
+            </div>
+        
+        </div>
+        
+        </body>
+        </html>
         """
+
 
     except sqlite3.IntegrityError:
         if 'conn' in locals():
