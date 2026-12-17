@@ -1739,219 +1739,398 @@ document.addEventListener("DOMContentLoaded", () => {
 
 });
  </script>
+
 <!-- ==========================================
-     FACULTY APPLICATIONS
+     FACULTY APPLICATIONS - BOARD / CLASS WISE
 ========================================== -->
+
+<style>
+.faculty-app-wrap {
+    padding: 24px;
+    background: #f4f7fb;
+}
+
+.faculty-app-heading {
+    text-align: center;
+    margin-bottom: 22px;
+}
+
+.faculty-app-heading h2 {
+    color: #1e3a8a;
+    font-size: 25px;
+    margin-bottom: 5px;
+}
+
+.faculty-app-heading p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.faculty-pending-count {
+    background: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    margin-bottom: 22px;
+    border: 1px solid #e2e8f0;
+}
+
+.faculty-pending-count strong {
+    color: #334155;
+}
+
+.faculty-pending-count span {
+    color: #d97706;
+    font-size: 20px;
+    font-weight: 800;
+    margin-left: 8px;
+}
+
+.faculty-group {
+    margin-bottom: 24px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.faculty-group-title {
+    padding: 13px 18px;
+    color: #1e3a8a;
+    background: #eff6ff;
+    border-bottom: 1px solid #dbeafe;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.faculty-group-body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+    padding: 16px;
+}
+
+.faculty-app-card {
+    display: flex;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.faculty-app-photo {
+    width: 82px;
+    height: 100px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 9px;
+    border: 1px solid #dbeafe;
+    background: #f1f5f9;
+}
+
+.faculty-app-details {
+    min-width: 0;
+    flex: 1;
+}
+
+.faculty-app-details h3 {
+    color: #1e3a8a;
+    font-size: 16px;
+    margin: 0 0 6px;
+}
+
+.faculty-app-details p {
+    margin: 4px 0;
+    color: #475569;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.faculty-app-status {
+    display: inline-block;
+    margin-top: 7px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.faculty-status-pending {
+    color: #92400e;
+    background: #fef3c7;
+}
+
+.faculty-status-approved {
+    color: #166534;
+    background: #dcfce7;
+}
+
+.faculty-status-rejected {
+    color: #991b1b;
+    background: #fee2e2;
+}
+
+.faculty-app-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 11px;
+}
+
+.faculty-small-btn {
+    display: inline-block;
+    border: 0;
+    border-radius: 7px;
+    padding: 7px 11px;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.faculty-resume-btn {
+    background: #2563eb;
+}
+
+.faculty-approve-btn {
+    background: #16a34a;
+}
+
+.faculty-reject-btn {
+    background: #dc2626;
+}
+
+.faculty-rejection-input {
+    width: 100%;
+    min-height: 55px;
+    margin-top: 10px;
+    padding: 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.faculty-empty {
+    padding: 22px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media(max-width:600px) {
+    .faculty-app-wrap {
+        padding: 12px;
+    }
+
+    .faculty-app-card {
+        gap: 10px;
+        padding: 11px;
+    }
+
+    .faculty-app-photo {
+        width: 68px;
+        height: 84px;
+    }
+}
+</style>
 
 <div id="faculty-applications" class="tab-content">
 
-    <h2 style="color:#1e3a8a;text-align:center;">
-        Faculty Applications
-    </h2>
+<div class="faculty-app-wrap">
 
-    <p style="text-align:center;color:#64748b;">
-        Review faculty registration applications
-    </p>
+    <div class="faculty-app-heading">
+        <h2>Faculty Applications</h2>
+        <p>Review applications by board and class</p>
+    </div>
 
-    <div style="
-        background:white;
-        padding:18px 24px;
-        border-radius:14px;
-        margin:25px 0;
-        box-shadow:0 4px 15px rgba(0,0,0,0.05);
-    ">
+    <div class="faculty-pending-count">
         <strong>Pending Applications:</strong>
-
-        <span style="
-            color:#d97706;
-            font-size:22px;
-            font-weight:700;
-            margin-left:10px;
-        ">
-            {{ faculty_applications | selectattr('status', 'equalto', 'Pending Approval') | list | length }}
+        <span>
+            {{ faculty_applications
+                | selectattr('status', 'equalto', 'Pending Approval')
+                | list | length }}
         </span>
     </div>
 
-    <div style="
-        display:grid;
-        grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
-        gap:20px;
-    ">
+    {% set boards_list = ["CBSE", "Matric"] %}
+    {% set classes_list = ["6", "7", "8", "9", "10", "11", "12"] %}
 
-        {% for faculty in faculty_applications %}
+    {% for board in boards_list %}
+        {% for class_no in classes_list %}
 
-        <div style="
-            background:white;
-            padding:22px;
-            border-radius:16px;
-            border:1px solid #e2e8f0;
-            box-shadow:0 5px 18px rgba(0,0,0,0.05);
-        ">
+            {% set ns = namespace(has_items=false) %}
 
-            <h3 style="color:#1e3a8a;margin-top:0;">
-                {{ faculty.full_name }}
-            </h3>
-
-            <p><strong>Faculty ID:</strong> {{ faculty.faculty_id }}</p>
-
-            <p><strong>Email:</strong> {{ faculty.email }}</p>
-
-            <p><strong>Mobile:</strong> {{ faculty.phone }}</p>
-
-            <p><strong>Qualification:</strong> {{ faculty.qualification }}</p>
-
-            <p><strong>Experience:</strong>
-                {{ faculty.experience }} years
-            </p>
-
-            <p><strong>Category:</strong> {{ faculty.category }}</p>
-
-            <p><strong>Submitted:</strong> {{ faculty.submitted_at }}</p>
-
-            
-            <a
-                href="{{ url_for('admin_faculty_application_resume', application_id=faculty.id) }}"
-                target="_blank"
-                rel="noopener noreferrer"
-                style="
-                    display:inline-block;
-                    margin-top:12px;
-                    padding:10px 16px;
-                    background:#2563eb;
-                    color:white;
-                    border-radius:8px;
-                    font-weight:600;
-                    text-decoration:none;
-                "
-            >
-                📄 View Resume PDF
-            </a>
-
-
-            <div style="
-                margin-top:15px;
-                padding:8px 12px;
-                display:inline-block;
-                border-radius:20px;
-                font-weight:700;
-                font-size:12px;
-                {% if faculty.status == 'Approved' %}
-                    background:#dcfce7;color:#15803d;
-                {% elif faculty.status == 'Rejected' %}
-                    background:#fee2e2;color:#dc2626;
-                {% else %}
-                    background:#fef3c7;color:#92400e;
+            {% for faculty in faculty_applications %}
+                {% if board in faculty.boards and class_no in faculty.school_classes %}
+                    {% set ns.has_items = true %}
                 {% endif %}
-            ">
-                {{ faculty.status }}
-            </div>
+            {% endfor %}
 
-            {% if faculty.status == "Rejected" and faculty.rejection_reason %}
-                <div style="
-                    margin-top:12px;
-                    padding:12px;
-                    background:#fff1f2;
-                    border:1px solid #fecdd3;
-                    border-radius:10px;
-                    color:#9f1239;
-                    font-size:13px;
-                ">
-                    <strong>Rejection Reason:</strong>
-                    <p style="margin-top:5px;">{{ faculty.rejection_reason }}</p>
+            {% if ns.has_items %}
+
+                <div class="faculty-group">
+
+                    <div class="faculty-group-title">
+                        {{ board }} — Class {{ class_no }}
+                    </div>
+
+                    <div class="faculty-group-body">
+
+                        {% for faculty in faculty_applications %}
+
+                            {% if board in faculty.boards and class_no in faculty.school_classes %}
+
+                                <div class="faculty-app-card">
+
+                                    {% if faculty.photo_path %}
+                                        <img
+                                            class="faculty-app-photo"
+                                            src="{{ url_for(
+                                                'admin_faculty_application_photo',
+                                                application_id=faculty.id
+                                            ) }}"
+                                            alt="Faculty photo"
+                                        >
+                                    {% else %}
+                                        <div class="faculty-app-photo"></div>
+                                    {% endif %}
+
+                                    <div class="faculty-app-details">
+
+                                        <h3>{{ faculty.full_name }}</h3>
+
+                                        <p><strong>Faculty ID:</strong>
+                                            {{ faculty.faculty_id or "Not assigned" }}
+                                        </p>
+
+                                        <p><strong>Qualification:</strong>
+                                            {{ faculty.qualification }}
+                                        </p>
+
+                                        <p><strong>Experience:</strong>
+                                            {{ faculty.experience }} years
+                                        </p>
+
+                                        <p><strong>Subjects:</strong>
+                                            {{ faculty.school_subjects | join(", ") }}
+                                        </p>
+
+                                        <p><strong>Submitted:</strong>
+                                            {{ faculty.submitted_at }}
+                                        </p>
+
+                                        <span class="faculty-app-status
+                                            {% if faculty.status == 'Approved' %}
+                                                faculty-status-approved
+                                            {% elif faculty.status == 'Rejected' %}
+                                                faculty-status-rejected
+                                            {% else %}
+                                                faculty-status-pending
+                                            {% endif %}">
+                                            {{ faculty.status }}
+                                        </span>
+
+                                        <div class="faculty-app-actions">
+
+                                            <a
+                                                class="faculty-small-btn faculty-resume-btn"
+                                                href="{{ url_for(
+                                                    'admin_faculty_application_resume',
+                                                    application_id=faculty.id
+                                                ) }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer">
+                                                View Resume
+                                            </a>
+
+                                            {% if faculty.status == "Pending Approval" %}
+
+                                                <form
+                                                    method="POST"
+                                                    action="{{ url_for(
+                                                        'review_faculty_application',
+                                                        application_id=faculty.id
+                                                    ) }}"
+                                                    onsubmit="return confirm('Approve this faculty application?');">
+
+                                                    <input type="hidden"
+                                                           name="action"
+                                                           value="approve">
+
+                                                    <button class="faculty-small-btn faculty-approve-btn"
+                                                            type="submit">
+                                                        Approve
+                                                    </button>
+                                                </form>
+
+                                            {% endif %}
+
+                                        </div>
+
+                                        {% if faculty.status == "Pending Approval" %}
+
+                                            <form
+                                                method="POST"
+                                                action="{{ url_for(
+                                                    'review_faculty_application',
+                                                    application_id=faculty.id
+                                                ) }}"
+                                                onsubmit="return confirm('Reject this faculty application?');">
+
+                                                <input type="hidden"
+                                                       name="action"
+                                                       value="reject">
+
+                                                <textarea
+                                                    class="faculty-rejection-input"
+                                                    name="rejection_reason"
+                                                    placeholder="Enter rejection reason (required)"
+                                                    required
+                                                    maxlength="500"></textarea>
+
+                                                <button
+                                                    class="faculty-small-btn faculty-reject-btn"
+                                                    type="submit"
+                                                    style="margin-top:6px;">
+                                                    Reject
+                                                </button>
+
+                                            </form>
+
+                                        {% endif %}
+
+                                        {% if faculty.status == "Rejected" and faculty.rejection_reason %}
+                                            <p style="color:#b91c1c;margin-top:8px;">
+                                                <strong>Reason:</strong>
+                                                {{ faculty.rejection_reason }}
+                                            </p>
+                                        {% endif %}
+
+                                    </div>
+                                </div>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    </div>
                 </div>
-            {% endif %}
-            
-            {% if faculty.reviewed_at %}
-                <p style="margin-top:10px;color:#64748b;font-size:12px;">
-                    Reviewed on: {{ faculty.reviewed_at }}
-                </p>
-            {% endif %}
-             
-            {% if faculty.status == "Pending Approval" %}
 
-                <!-- APPROVE APPLICATION -->
-                <form
-                    method="POST"
-                    action="{{ url_for('review_faculty_application', application_id=faculty.id) }}"
-                    style="margin-top:15px;"
-                    onsubmit="return confirm('Approve this faculty application?');"
-                >
-                    <input type="hidden" name="action" value="approve">
-            
-                    <button type="submit" style="
-                        width:100%;
-                        padding:11px;
-                        background:#16a34a;
-                        color:white;
-                        border:none;
-                        border-radius:8px;
-                        font-weight:700;
-                        cursor:pointer;
-                    ">
-                        ✓ Approve Application
-                    </button>
-                </form>
-            
-                <!-- REJECT APPLICATION -->
-                <form
-                    method="POST"
-                    action="{{ url_for('review_faculty_application', application_id=faculty.id) }}"
-                    style="margin-top:12px;"
-                    onsubmit="return confirm('Reject this faculty application?');"
-                >
-                    <input type="hidden" name="action" value="reject">
-            
-                    <textarea
-                        name="rejection_reason"
-                        placeholder="Enter rejection reason (required)"
-                        required
-                        maxlength="500"
-                        style="
-                            width:100%;
-                            min-height:85px;
-                            padding:10px;
-                            border:1px solid #cbd5e1;
-                            border-radius:8px;
-                            resize:vertical;
-                        "
-                    ></textarea>
-            
-                    <button type="submit" style="
-                        width:100%;
-                        margin-top:8px;
-                        padding:11px;
-                        background:#dc2626;
-                        color:white;
-                        border:none;
-                        border-radius:8px;
-                        font-weight:700;
-                        cursor:pointer;
-                    ">
-                        ✕ Reject Application
-                    </button>
-                </form>
-            
             {% endif %}
-        </div>
-
-        {% else %}
-
-        <div style="
-            grid-column:1/-1;
-            text-align:center;
-            padding:45px;
-            background:white;
-            border-radius:15px;
-            color:#64748b;
-        ">
-            No faculty applications received yet.
-        </div>
 
         {% endfor %}
+    {% endfor %}
 
-    </div>
+    {% if not faculty_applications %}
+        <div class="faculty-empty">
+            No faculty applications received yet.
+        </div>
+    {% endif %}
 
 </div>
+</div>
+
 
 </body>
 </html>
