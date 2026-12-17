@@ -8240,64 +8240,63 @@ def admin_dashboard():
     pending_salary_total = (
         pending_salary_total_paise / 100
     )
+    
     # ==========================================
     # FACULTY APPLICATIONS - ADMIN REVIEW
     # ==========================================
-    
+
     faculty_applications = []
-    
+
     faculty_conn = sqlite3.connect(DB_PATH, timeout=30)
     faculty_conn.row_factory = sqlite3.Row
-    
+
     try:
         faculty_cursor = faculty_conn.cursor()
-    
+
         faculty_cursor.execute("""
-    SELECT
-        id,
-        faculty_id,
-        full_name,
-        email,
-        phone,
-        qualification,
-        experience,
-        boards,
-        school_classes,
-        school_subjects,
-        engineering_subjects,
-        photo_filename,
-        photo_path,
-        status,
-        rejection_reason,
-        reviewed_at,
-        submitted_at
-    FROM faculty_applications
-    ORDER BY submitted_at DESC
-""")
-   
-for row in faculty_cursor.fetchall():
+            SELECT
+                id,
+                faculty_id,
+                full_name,
+                email,
+                phone,
+                qualification,
+                experience,
+                boards,
+                school_classes,
+                school_subjects,
+                engineering_subjects,
+                photo_filename,
+                photo_path,
+                status,
+                rejection_reason,
+                reviewed_at,
+                submitted_at
+            FROM faculty_applications
+            ORDER BY submitted_at DESC
+        """)
 
-    faculty = dict(row)
+        for row in faculty_cursor.fetchall():
+            faculty = dict(row)
 
-    # Convert JSON data into Python lists
-    for field in [
-        "boards",
-        "school_classes",
-        "school_subjects",
-        "engineering_subjects"
-    ]:
+            for field in [
+                "boards",
+                "school_classes",
+                "school_subjects",
+                "engineering_subjects"
+            ]:
+                try:
+                    faculty[field] = json.loads(
+                        faculty.get(field) or "[]"
+                    )
+                except (TypeError, json.JSONDecodeError):
+                    faculty[field] = []
 
-        try:
-            faculty[field] = json.loads(
-                faculty.get(field) or "[]"
-            )
-        except (TypeError, json.JSONDecodeError):
-            faculty[field] = []
+            faculty_applications.append(faculty)
 
-    faculty_applications.append(faculty)
-    
     finally:
         faculty_conn.close()
+
     # ==========================================
     # RENDER ADMIN DASHBOARD
     # ==========================================
