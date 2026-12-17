@@ -1155,6 +1155,78 @@ def ensure_mock_test_columns():
 init_db()
 ensure_mock_test_columns()
 
+
+# =====================================================
+# RSC FACULTY APPLICATION DATABASE
+# =====================================================
+
+def init_faculty_applications_db():
+
+    os.makedirs(DATA_DIR, exist_ok=True)
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+
+    try:
+        c = conn.cursor()
+
+        c.execute("""
+            CREATE TABLE IF NOT EXISTS faculty_applications (
+
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                faculty_id TEXT UNIQUE,
+
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                phone TEXT NOT NULL UNIQUE,
+                dob TEXT NOT NULL,
+
+                qualification TEXT NOT NULL,
+                experience INTEGER DEFAULT 0,
+                institution TEXT DEFAULT '',
+                address TEXT NOT NULL,
+
+                category TEXT NOT NULL,
+
+                boards TEXT DEFAULT '[]',
+                school_classes TEXT DEFAULT '[]',
+                school_subjects TEXT DEFAULT '[]',
+                engineering_subjects TEXT DEFAULT '[]',
+
+                password_hash TEXT NOT NULL,
+
+                resume_filename TEXT NOT NULL,
+                resume_path TEXT NOT NULL,
+
+                status TEXT DEFAULT 'Pending Approval',
+                rejection_reason TEXT DEFAULT '',
+
+                submitted_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                reviewed_at TEXT
+            )
+        """)
+
+        c.execute("""
+            CREATE INDEX IF NOT EXISTS
+            idx_faculty_application_status
+            ON faculty_applications(status)
+        """)
+
+        conn.commit()
+
+        print("RSC FACULTY APPLICATION DATABASE INITIALIZED")
+
+    except Exception as e:
+        conn.rollback()
+        print("FACULTY APPLICATION DATABASE ERROR:", str(e))
+        raise
+
+    finally:
+        conn.close()
+
+
+init_faculty_applications_db()
+
 # =====================================================
 # RSC FACULTY SALARY DATABASE
 # NEW MODULE - DOES NOT MODIFY EXISTING RAZORPAY TABLES
