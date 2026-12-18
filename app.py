@@ -4938,8 +4938,33 @@ def faculty_register():
             "Pending Approval"
         ))
 
-        application_id = cursor.lastrowid
-        faculty_id = f"RSC-{datetime.now().year}-{application_id:05d}"
+        
+        current_year = datetime.now().year
+        year_prefix = f"RSC-{current_year}-"
+        
+        cursor.execute("""
+            SELECT faculty_id
+            FROM faculty_applications
+            WHERE faculty_id LIKE ?
+        """, (year_prefix + "%",))
+        
+        existing_ids = [
+            row[0] for row in cursor.fetchall()
+        ]
+        
+        used_numbers = []
+        
+        for existing_id in existing_ids:
+            try:
+                number = int(existing_id.split("-")[-1])
+                used_numbers.append(number)
+            except (ValueError, IndexError):
+                continue
+        
+        next_number = max(used_numbers, default=0) + 1
+        
+        faculty_id = f"RSC-{current_year}-{next_number:05d}"
+
 
         cursor.execute("""
             UPDATE faculty_applications
