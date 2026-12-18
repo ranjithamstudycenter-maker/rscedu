@@ -797,7 +797,80 @@ iframe{
         Faculty performance, account status and class monitoring
     </p>
 
-    <div class="faculty-box" style="margin-bottom:35px;">
+    
+<style>
+.faculty-hr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 20px 0 30px;
+}
+.faculty-hr-card {
+    background: white;
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+}
+.faculty-hr-card h3 {
+    color: #1e3a8a;
+    font-size: 17px;
+    margin-bottom: 10px;
+}
+.faculty-hr-card p {
+    font-size: 13px;
+    color: #475569;
+    margin: 7px 0;
+}
+@media(max-width:900px) {
+    .faculty-hr-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media(max-width:600px) {
+    .faculty-hr-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<h3 style="color:#1e3a8a;margin:20px 0 12px;">
+    Approved Faculty – Class-wise Assignments
+</h3>
+
+<div class="faculty-hr-grid">
+
+    {% for data in class_wise_faculty_hr %}
+
+    <div class="faculty-hr-card">
+
+        <h3>{{ data.full_name }}</h3>
+
+        <p><strong>Faculty ID:</strong> {{ data.faculty_id }}</p>
+        <p><strong>Board:</strong> {{ data.board }}</p>
+        <p><strong>Class:</strong> {{ data.class_name }}</p>
+        <p><strong>Subject:</strong> {{ data.subject }}</p>
+        <p><strong>Email:</strong> {{ data.email }}</p>
+        <p><strong>Phone:</strong> {{ data.phone }}</p>
+
+        <p>
+            <strong>Assignment Status:</strong>
+            {{ data.assignment_status }}
+        </p>
+
+    </div>
+
+    {% else %}
+
+    <p style="color:#64748b;">
+        No approved faculty assignments available.
+    </p>
+
+    {% endfor %}
+
+</div>
+
+    <div class="faculty-box" style="display:none;">
 
         {% for data in hr_faculty %}
 
