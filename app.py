@@ -1253,6 +1253,56 @@ def init_faculty_applications_db():
 
 init_faculty_applications_db()
 
+
+# =====================================================
+# RSC FACULTY CLASS ASSIGNMENT DATABASE
+# =====================================================
+
+def init_faculty_class_assignments_db():
+
+    os.makedirs(DATA_DIR, exist_ok=True)
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+
+    try:
+        c = conn.cursor()
+
+        c.execute("""
+            CREATE TABLE IF NOT EXISTS faculty_class_assignments (
+
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                faculty_id TEXT NOT NULL,
+
+                board TEXT NOT NULL,
+
+                class_name TEXT NOT NULL,
+
+                subject TEXT NOT NULL,
+
+                status TEXT DEFAULT 'Active',
+
+                assigned_at TEXT DEFAULT CURRENT_TIMESTAMP,
+
+                UNIQUE(faculty_id, board, class_name, subject)
+            )
+        """)
+
+        conn.commit()
+
+        print("FACULTY CLASS ASSIGNMENT DATABASE INITIALIZED")
+
+    except Exception as e:
+        conn.rollback()
+        print("FACULTY ASSIGNMENT DATABASE ERROR:", str(e))
+        raise
+
+    finally:
+        conn.close()
+
+
+init_faculty_class_assignments_db()
+
 # =====================================================
 # RSC FACULTY SALARY DATABASE
 # NEW MODULE - DOES NOT MODIFY EXISTING RAZORPAY TABLES
@@ -7775,6 +7825,7 @@ def admin_dashboard():
 
     # HR default values
     hr_faculty = []
+    approved_faculty_hr = []
     class_monitoring = []
 
     # ==========================================
@@ -8293,6 +8344,42 @@ def admin_dashboard():
                     faculty[field] = []
 
             faculty_applications.append(faculty)
+            
+            # ==========================================
+            # APPROVED FACULTY - HR MANAGEMENT DATA
+            # ==========================================
+
+            if faculty.get("status") == "Approved":
+
+                faculty_cursor.execute("""
+                    SELECT
+                        id,
+                        board,
+                        class_name,
+                        subject,
+                        status
+                    FROM faculty_class_assignments
+                    WHERE faculty_id = ?
+                    ORDER BY board, class_name, subject
+                """, (faculty.get("faculty_id"),))
+
+                assigned_classes = [
+                    dict(item)
+                    for item in faculty_cursor.fetchall()
+                ]
+
+                approved_faculty_hr.append({
+                    "faculty_id": faculty.get("faculty_id"),
+                    "full_name": faculty.get("full_name"),
+                    "email": faculty.get("email"),
+                    "phone": faculty.get("phone"),
+                    "photo_filename": faculty.get("photo_filename"),
+                    "boards": faculty.get("boards", []),
+                    "school_classes": faculty.get("school_classes", []),
+                    "school_subjects": faculty.get("school_subjects", []),
+                    "status": faculty.get("status"),
+                    "assigned_classes": assigned_classes
+                })
 
     finally:
         faculty_conn.close()
@@ -8318,6 +8405,7 @@ def admin_dashboard():
         faculty_salary_total=faculty_salary_total,
         pending_salary_total=pending_salary_total,
         hr_faculty=hr_faculty,
+        approved_faculty_hr=approved_faculty_hr,
         class_monitoring=class_monitoring,
         salary_month_key=salary_month_key,
         salary_month_options=salary_month_options,
