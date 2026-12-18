@@ -1155,7 +1155,117 @@ iframe{
                             </div>
                 
                             {% endfor %}
-                
+                         <!-- ==========================================
+                         NEW APPROVED FACULTY CARDS
+                         ========================================== -->
+                    
+                        {% for data in approved_faculty_hr %}
+                        
+                        <div style="
+                            background:white;
+                            padding:23px;
+                            margin-bottom:18px;
+                            border-radius:18px;
+                            box-shadow:0 7px 22px rgba(15,23,42,0.07);
+                            border:1px solid #e8edf5;
+                        ">
+                        
+                            <div style="
+                                display:flex;
+                                justify-content:space-between;
+                                align-items:center;
+                                flex-wrap:wrap;
+                                gap:10px;
+                            ">
+                        
+                                <div>
+                                    <h3 style="margin:0;color:#1e3a8a;">
+                                        {{ data.full_name }}
+                                    </h3>
+                        
+                                    <p style="margin:6px 0;color:#64748b;">
+                                        Faculty ID: <b>{{ data.faculty_id }}</b>
+                                    </p>
+                                </div>
+                        
+                                <span style="
+                                    background:#dcfce7;
+                                    color:#15803d;
+                                    padding:6px 12px;
+                                    border-radius:20px;
+                                    font-size:12px;
+                                    font-weight:700;
+                                ">
+                                    APPROVED
+                                </span>
+                        
+                            </div>
+                        
+                            <hr style="border:none;border-top:1px solid #e2e8f0;margin:15px 0;">
+                        
+                            <p><b>Email:</b> {{ data.email }}</p>
+                            <p><b>Mobile:</b> {{ data.phone }}</p>
+                        
+                            <p><b>Registered Boards:</b>
+                                {{ data.boards | join(', ') }}
+                            </p>
+                        
+                            <p><b>Registered Classes:</b>
+                                {{ data.school_classes | join(', ') }}
+                            </p>
+                        
+                            <p><b>Registered Subjects:</b>
+                                {{ data.school_subjects | join(', ') }}
+                            </p>
+                        
+                            <h4 style="color:#1e3a8a;margin-top:20px;">
+                                Assigned Classes
+                            </h4>
+                        
+                            {% if data.assigned_classes %}
+                        
+                                {% for assignment in data.assigned_classes %}
+                        
+                                <div style="
+                                    background:#f1f5f9;
+                                    padding:10px 14px;
+                                    border-radius:8px;
+                                    margin-bottom:8px;
+                                ">
+                                    <b>{{ assignment.board }}</b>
+                                    -
+                                    {{ assignment.class_name }}
+                                    -
+                                    {{ assignment.subject }}
+                                </div>
+                        
+                                {% endfor %}
+                        
+                            {% else %}
+                        
+                                <p style="color:#dc2626;">
+                                    No classes assigned yet.
+                                </p>
+                        
+                            {% endif %}
+                        
+                            <button type="button"
+                                onclick="alert('Assignment form will be enabled in the next step.')"
+                                style="
+                                    background:#2563eb;
+                                    color:white;
+                                    border:none;
+                                    padding:11px 20px;
+                                    border-radius:8px;
+                                    cursor:pointer;
+                                    margin-top:12px;
+                                ">
+                                + Assign Class
+                            </button>
+                        
+                        </div>
+                        
+                        {% endfor %}
                         </div>
                 
                     </details>
