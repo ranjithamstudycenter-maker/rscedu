@@ -4896,7 +4896,7 @@ def faculty_register():
                 photo_filename, photo_path,
                 status
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             full_name,
             email,
@@ -5239,6 +5239,100 @@ def admin_faculty_application_photo(application_id):
         mimetype=mimetype,
         as_attachment=False
     )
+
+# =====================================================
+# ADMIN - ASSIGN CLASS TO APPROVED FACULTY
+# =====================================================
+
+@app.route(
+    "/admin/faculty/<faculty_id>/assign-class",
+    methods=["POST"]
+)
+def assign_class_to_faculty(faculty_id):
+
+    if not session.get("admin"):
+        return redirect("/admin")
+
+    board = request.form.get("board", "").strip()
+    class_name = request.form.get("class_name", "").strip()
+    subject = request.form.get("subject", "").strip()
+
+    # Basic validation
+    allowed_boards = ["CBSE", "Matric"]
+
+    allowed_classes = [
+        "6th", "7th", "8th", "9th",
+        "10th", "11th", "12th"
+    ]
+
+    if board not in allowed_boards:
+        return "Invalid board selection.", 400
+
+    if class_name not in allowed_classes:
+        return "Invalid class selection.", 400
+
+    if not subject:
+        return "Please select a subject.", 400
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+
+    try:
+        cursor = conn.cursor()
+
+        # Verify faculty is approved
+        cursor.execute("""
+            SELECT faculty_id
+            FROM faculty_applications
+            WHERE faculty_id = ?
+              AND status = 'Approved'
+        """, (faculty_id,))
+
+        faculty = cursor.fetchone()
+
+        if not faculty:
+            return "Approved faculty not found.", 404
+
+        # Save assignment
+        cursor.execute("""
+            INSERT INTO faculty_class_assignments
+            (
+                faculty_id,
+                board,
+                class_name,
+                subject,
+                status
+            )
+            VALUES (?, ?, ?, ?, 'Active')
+
+            ON CONFLICT(
+                faculty_id,
+                board,
+                class_name,
+                subject
+            )
+            DO UPDATE SET status = 'Active'
+        """, (
+            faculty_id,
+            board,
+            class_name,
+            subject
+        ))
+
+        conn.commit()
+
+        return redirect(url_for("admin_dashboard"))
+
+    except Exception as e:
+
+        conn.rollback()
+
+        print("FACULTY ASSIGNMENT ERROR:", str(e))
+
+        return "Unable to save faculty assignment.", 500
+
+    finally:
+        conn.close()
+
 # =====================================================
 # ADMIN - APPROVE / REJECT FACULTY APPLICATION
 # =====================================================
