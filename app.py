@@ -1342,6 +1342,25 @@ def init_faculty_salary_db():
 
         )
         """)
+        
+        # -------------------------------------------------
+        # FACULTY ID COLUMN MIGRATION
+        # -------------------------------------------------
+        
+        c.execute("PRAGMA table_info(class_batches)")
+        
+        class_batch_columns = [
+            row[1] for row in c.fetchall()
+        ]
+        
+        if "faculty_id" not in class_batch_columns:
+        
+            c.execute("""
+                ALTER TABLE class_batches
+                ADD COLUMN faculty_id TEXT DEFAULT ''
+            """)
+        
+            print("CLASS_BATCHES: faculty_id column added")
 
         # -------------------------------------------------
         # 2. CLASS-WISE TUITION PAYMENT RECORDS
