@@ -205,6 +205,20 @@ def init_db():
             UNIQUE(phone, course, plan_cycle)
         )
     """)
+
+    # ==========================================
+    # MONTHLY FEEDBACK - FACULTY ID MIGRATION
+    # ==========================================
+    
+    c.execute("PRAGMA table_info(monthly_teacher_feedback)")
+    feedback_columns = [row[1] for row in c.fetchall()]
+    
+    if "faculty_id" not in feedback_columns:
+        c.execute("""
+            ALTER TABLE monthly_teacher_feedback
+            ADD COLUMN faculty_id TEXT DEFAULT ''
+        """)
+        
      # 🔥 ADD THIS NEW TABLE
     c.execute("""
     CREATE TABLE IF NOT EXISTS class_links (
@@ -1569,6 +1583,32 @@ def init_faculty_salary_db():
                 ADD COLUMN approval_status
                 TEXT DEFAULT 'pending_review'
             """)
+
+        # ==========================================
+        # FACULTY ID MIGRATION - CLASS SALARY
+        # ==========================================
+        
+        c.execute("PRAGMA table_info(class_salary)")
+        salary_columns = [row[1] for row in c.fetchall()]
+        
+        if "faculty_id" not in salary_columns:
+            c.execute("""
+                ALTER TABLE class_salary
+                ADD COLUMN faculty_id TEXT DEFAULT ''
+            """)
+        
+        # ==========================================
+        # FACULTY ID MIGRATION - SALARY PAYOUTS
+        # ==========================================
+        
+        c.execute("PRAGMA table_info(salary_payouts)")
+        payout_columns = [row[1] for row in c.fetchall()]
+        
+        if "faculty_id" not in payout_columns:
+            c.execute("""
+                ALTER TABLE salary_payouts
+                ADD COLUMN faculty_id TEXT DEFAULT ''
+            """)
         # -------------------------------------------------
         # 7. INDEXES FOR FASTER SEARCH
         # -------------------------------------------------
@@ -1848,7 +1888,24 @@ def init_faculty_status_table():
             ALTER TABLE faculty_status
             ADD COLUMN feedback_review_after INTEGER DEFAULT 0
         """)
-        
+    # ==========================================
+    # FACULTY ID MIGRATION - FACULTY STATUS
+    # ==========================================
+    
+    c.execute("PRAGMA table_info(faculty_status)")
+    status_columns = [row[1] for row in c.fetchall()]
+    
+    if "faculty_id" not in status_columns:
+        c.execute("""
+            ALTER TABLE faculty_status
+            ADD COLUMN faculty_id TEXT DEFAULT ''
+        """)
+    
+    if "faculty_name" not in status_columns:
+        c.execute("""
+            ALTER TABLE faculty_status
+            ADD COLUMN faculty_name TEXT DEFAULT ''
+        """)   
     for username, details in teachers.items():
 
         active = 1 if details.get("active", True) else 0
@@ -5409,17 +5466,28 @@ def review_faculty_application(application_id):
         cursor = conn.cursor()
 
         cursor.execute("""
-            SELECT status
+            SELECT
+                status,
+                faculty_id,
+                boards,
+                school_classes,
+                school_subjects
             FROM faculty_applications
             WHERE id = ?
         """, (application_id,))
-
+        
         application = cursor.fetchone()
 
         if not application:
             abort(404)
 
         current_status = application[0]
+
+        faculty_id = application[1]
+
+        boards = json.loads(application[2] or "[]")
+        school_classes = json.loads(application[3] or "[]")
+        school_subjects = json.loads(application[4] or "[]")
 
         # Only pending applications can be reviewed
         if current_status != "Pending Approval":
@@ -5438,7 +5506,38 @@ def review_faculty_application(application_id):
                 datetime.now().isoformat(),
                 application_id
             ))
-
+        # ==========================================
+        # AUTOMATIC CLASS ASSIGNMENT
+        # ==========================================
+        
+        for board in boards:
+            for class_name in school_classes:
+                for subject in school_subjects:
+        
+                    cursor.execute("""
+                        INSERT INTO faculty_class_assignments
+                        (
+                            faculty_id,
+                            board,
+                            class_name,
+                            subject,
+                            status
+                        )
+                        VALUES (?, ?, ?, ?, 'Active')
+        
+                        ON CONFLICT(
+                            faculty_id,
+                            board,
+                            class_name,
+                            subject
+                        )
+                        DO UPDATE SET status = 'Active'
+                    """, (
+                        faculty_id,
+                        board,
+                        class_name,
+                        subject
+                    ))
         else:
 
             cursor.execute("""
@@ -7965,6 +8064,7 @@ def admin_dashboard():
     hr_faculty = []
     approved_faculty_hr = []
     class_monitoring = []
+    class_wise_faculty_hr = []
 
     # ==========================================
     # DATABASE CONNECTION
@@ -8519,6 +8619,26 @@ def admin_dashboard():
                     "assigned_classes": assigned_classes
                 })
 
+                # ==========================================
+                # CLASS-WISE FACULTY HR RECORDS
+                # ==========================================
+                
+                for assignment in assigned_classes:
+                
+                    class_wise_faculty_hr.append({
+                        "faculty_id": faculty.get("faculty_id"),
+                        "full_name": faculty.get("full_name"),
+                        "email": faculty.get("email"),
+                        "phone": faculty.get("phone"),
+                        "qualification": faculty.get("qualification"),
+                        "experience": faculty.get("experience"),
+                        "photo_filename": faculty.get("photo_filename"),
+                        "board": assignment.get("board"),
+                        "class_name": assignment.get("class_name"),
+                        "subject": assignment.get("subject"),
+                        "assignment_status": assignment.get("status")
+                    })
+
     finally:
         faculty_conn.close()
 
@@ -8544,6 +8664,7 @@ def admin_dashboard():
         pending_salary_total=pending_salary_total,
         hr_faculty=hr_faculty,
         approved_faculty_hr=approved_faculty_hr,
+        class_wise_faculty_hr=class_wise_faculty_hr,
         class_monitoring=class_monitoring,
         salary_month_key=salary_month_key,
         salary_month_options=salary_month_options,
