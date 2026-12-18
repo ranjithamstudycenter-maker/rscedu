@@ -488,8 +488,9 @@ textarea[name="address"] {
     position: relative;
     display: flex;
     align-items: flex-start;
-    min-height: 135px;
+    min-height: 110px;
     padding-right: 145px;
+    margin-bottom: 12px;
 }
 
 /* PHOTO - TOP RIGHT */
@@ -588,6 +589,54 @@ textarea[name="address"] {
 .resume-card .hint {
     margin-top: 5px;
     font-size: 10px;
+}
+/* ADDRESS - LEFT COLUMN */
+.address-field {
+    grid-column: 1 / 2;
+}
+
+.address-field textarea {
+    height: 78px;
+    min-height: 78px;
+}
+
+/* RESUME LEFT + PASSWORD RIGHT */
+.registration-bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    align-items: start;
+}
+
+.registration-bottom-grid > .section {
+    min-width: 0;
+    margin-top: 22px;
+}
+
+/* Compact resume */
+.registration-bottom-grid .resume-card {
+    padding: 12px;
+}
+
+.registration-bottom-grid .resume-card-top {
+    gap: 8px;
+    margin-bottom: 9px;
+}
+
+.registration-bottom-grid .upload-zone {
+    padding: 12px 8px;
+}
+
+/* Mobile */
+@media (max-width: 680px) {
+    .registration-bottom-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .address-field {
+        grid-column: 1 / -1;
+    }
 }
 
 /* MOBILE */
@@ -716,7 +765,7 @@ textarea[name="address"] {
                             <input type="text" name="institution" placeholder="School / College name">
                         </div>
 
-                        <div class="form-group full">
+                        <div class="form-group address-field">
                             <label class="field-label">Address <span class="required">*</span></label>
                             <textarea name="address" required placeholder="Enter your residential address"></textarea>
                         </div>
@@ -823,6 +872,8 @@ textarea[name="address"] {
                         </div>
                     </div>
                 </section>
+                <!-- RESUME + ACCOUNT SECURITY ROW -->
+                <div class="registration-bottom-grid">
 
                 <!-- 5. RESUME UPLOAD -->
                 <section class="section">
@@ -887,7 +938,7 @@ textarea[name="address"] {
                         RSC administrators will not be able to view your original password.
                     </div>
                 </section>
-
+                </div>
                 <label class="declaration">
                     <input type="checkbox" name="declaration" value="yes" required>
                     <span>I confirm that the information provided in this application is accurate and complete.</span>
