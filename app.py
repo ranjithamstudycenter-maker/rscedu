@@ -4994,7 +4994,7 @@ def faculty_register():
             photo_path,
             "Pending Approval"
         ))
-
+        application_id = cursor.lastrowid
         
         current_year = datetime.now().year
         year_prefix = f"RSC-{current_year}-"
