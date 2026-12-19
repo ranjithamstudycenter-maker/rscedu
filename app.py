@@ -5493,6 +5493,7 @@ def review_faculty_application(application_id):
         if current_status != "Pending Approval":
             return "This application has already been reviewed.", 409
 
+
         if action == "approve":
 
             cursor.execute("""
@@ -5506,38 +5507,47 @@ def review_faculty_application(application_id):
                 datetime.now().isoformat(),
                 application_id
             ))
-        # ==========================================
-        # AUTOMATIC CLASS ASSIGNMENT
-        # ==========================================
-        
-        for board in boards:
-            for class_name in school_classes:
-                for subject in school_subjects:
-        
-                    cursor.execute("""
-                        INSERT INTO faculty_class_assignments
-                        (
-                            faculty_id,
-                            board,
-                            class_name,
-                            subject,
-                            status
-                        )
-                        VALUES (?, ?, ?, ?, 'Active')
-        
-                        ON CONFLICT(
+
+            # Check application update before assignment inserts
+            status_updated = cursor.rowcount
+
+            if status_updated != 1:
+                conn.rollback()
+                return "Application status could not be updated.", 409
+
+            # ==========================================
+            # AUTOMATIC CLASS ASSIGNMENT
+            # ==========================================
+
+            for board in boards:
+                for class_name in school_classes:
+                    for subject in school_subjects:
+
+                        cursor.execute("""
+                            INSERT INTO faculty_class_assignments
+                            (
+                                faculty_id,
+                                board,
+                                class_name,
+                                subject,
+                                status
+                            )
+                            VALUES (?, ?, ?, ?, 'Active')
+
+                            ON CONFLICT(
+                                faculty_id,
+                                board,
+                                class_name,
+                                subject
+                            )
+                            DO UPDATE SET status = 'Active'
+                        """, (
                             faculty_id,
                             board,
                             class_name,
                             subject
-                        )
-                        DO UPDATE SET status = 'Active'
-                    """, (
-                        faculty_id,
-                        board,
-                        class_name,
-                        subject
-                    ))
+                        ))
+
         else:
 
             cursor.execute("""
@@ -5553,9 +5563,11 @@ def review_faculty_application(application_id):
                 application_id
             ))
 
-        if cursor.rowcount != 1:
-            conn.rollback()
-            return "Application status could not be updated.", 409
+            status_updated = cursor.rowcount
+
+            if status_updated != 1:
+                conn.rollback()
+                return "Application status could not be updated.", 409
 
         conn.commit()
 
