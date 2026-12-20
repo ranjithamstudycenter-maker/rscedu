@@ -857,18 +857,60 @@ iframe{
             <strong>Assignment Status:</strong>
             {{ data.assignment_status }}
         </p>
+         <hr style="margin:15px 0;border:0;border-top:1px solid #e2e8f0;">
 
-    </div>
-
-    {% else %}
-
-    <p style="color:#64748b;">
-        No approved faculty assignments available.
-    </p>
-
-    {% endfor %}
-
-</div>
+        <h4 style="color:#1e3a8a;">Salary Details</h4>
+        
+        <p>
+            <strong>Salary Generated:</strong>
+            ₹{{ "%.2f"|format(data.salary_generated|default(0)) }}
+        </p>
+        
+        <p>
+            <strong>Salary Paid:</strong>
+            ₹{{ "%.2f"|format(data.salary_paid|default(0)) }}
+        </p>
+        
+        <p>
+            <strong>Salary Pending:</strong>
+            ₹{{ "%.2f"|format(data.salary_pending|default(0)) }}
+        </p>
+        
+        <hr style="margin:15px 0;border:0;border-top:1px solid #e2e8f0;">
+        
+        <h4 style="color:#1e3a8a;">Feedback Details</h4>
+        
+        <p>
+            <strong>Total Feedback:</strong>
+            {{ data.feedback_count|default(0) }}
+        </p>
+        
+        <p>
+            <strong>Average Rating:</strong>
+            {{ "%.2f"|format(data.average_rating|default(0)) }} / 5
+        </p>
+        
+        <p>
+            <strong>Low Ratings:</strong>
+            {{ data.low_count|default(0) }}
+        </p>
+        
+        {% if data.warning_msg %}
+            <p style="color:#dc2626;font-weight:600;">
+                {{ data.warning_msg }}
+            </p>
+        {% endif %}
+            </div>
+        
+            {% else %}
+        
+            <p style="color:#64748b;">
+                No approved faculty assignments available.
+            </p>
+        
+            {% endfor %}
+        
+        </div>
 
     <div class="faculty-box" style="display:none;">
 
