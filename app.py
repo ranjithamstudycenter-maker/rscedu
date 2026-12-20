@@ -218,7 +218,18 @@ def init_db():
             ALTER TABLE monthly_teacher_feedback
             ADD COLUMN faculty_id TEXT DEFAULT ''
         """)
-        
+    
+        # ==========================================
+        # BACKFILL EXISTING FEEDBACK WITH FACULTY ID
+        # ==========================================
+
+        c.execute("""
+            UPDATE monthly_teacher_feedback
+            SET faculty_id = teacher
+            WHERE (faculty_id IS NULL OR faculty_id = '')
+              AND teacher LIKE 'RSC-%'
+        """)
+    
      # 🔥 ADD THIS NEW TABLE
     c.execute("""
     CREATE TABLE IF NOT EXISTS class_links (
@@ -1598,6 +1609,48 @@ def init_faculty_salary_db():
             """)
         
         # ==========================================
+        # BACKFILL OLD SALARY RECORDS WITH FACULTY ID
+        # ==========================================
+
+        c.execute("""
+            UPDATE class_salary
+            SET faculty_id = (
+                SELECT cb.faculty_id
+                FROM class_batches cb
+                WHERE cb.id = class_salary.class_id
+            )
+            WHERE (faculty_id IS NULL OR faculty_id = '')
+              AND EXISTS (
+                SELECT 1
+                FROM class_batches cb
+                WHERE cb.id = class_salary.class_id
+                  AND cb.faculty_id IS NOT NULL
+                  AND cb.faculty_id != ''
+              )
+        """)
+
+        # ==========================================
+        # BACKFILL OLD PAYOUT RECORDS WITH FACULTY ID
+        # ==========================================
+
+        c.execute("""
+            UPDATE salary_payouts
+            SET faculty_id = (
+                SELECT cs.faculty_id
+                FROM class_salary cs
+                WHERE cs.id = salary_payouts.salary_id
+            )
+            WHERE (faculty_id IS NULL OR faculty_id = '')
+              AND EXISTS (
+                SELECT 1
+                FROM class_salary cs
+                WHERE cs.id = salary_payouts.salary_id
+                  AND cs.faculty_id IS NOT NULL
+                  AND cs.faculty_id != ''
+              )
+        """)
+
+        # ==========================================
         # FACULTY ID MIGRATION - SALARY PAYOUTS
         # ==========================================
         
@@ -2104,50 +2157,103 @@ COURSE_TEACHERS = {
 # GET OR CREATE CLASS BATCH FOR SALARY
 # ==========================================
 
+
 def get_or_create_salary_class(course):
 
-    faculty_username = COURSE_TEACHERS.get(course)
+    course_map = {
+        "cbse9": ("CBSE", "9"),
+        "cbse10": ("CBSE", "10"),
+        "cbse11": ("CBSE", "11"),
+        "cbse12": ("CBSE", "12")
+    }
 
-    if not faculty_username:
-        raise ValueError(
-            f"No faculty assigned for course: {course}"
-        )
-
-    if faculty_username not in teachers:
-        raise ValueError(
-            f"Faculty account not found: {faculty_username}"
-        )
+    faculty_id = ""
+    faculty_username = ""
 
     conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
     c = conn.cursor()
 
     try:
 
-        c.execute("""
+        # ==========================================
+        # NEW FACULTY - FACULTY ID BASED ASSIGNMENT
+        # ==========================================
+
+        if course in course_map:
+
+            board, class_number = course_map[course]
+
+            assignment = c.execute("""
+                SELECT
+                    fca.faculty_id,
+                    fa.full_name
+                FROM faculty_class_assignments fca
+                JOIN faculty_applications fa
+                    ON fa.faculty_id = fca.faculty_id
+                WHERE LOWER(TRIM(fca.board)) = LOWER(?)
+                  AND TRIM(fca.class_name) IN (?, ?, ?)
+                  AND fca.status = 'Active'
+                  AND fa.status = 'Approved'
+                ORDER BY fca.id
+                LIMIT 1
+            """, (
+                board,
+                class_number,
+                "Class " + class_number,
+                "class " + class_number
+            )).fetchone()
+
+            if assignment:
+                faculty_id = assignment["faculty_id"]
+                faculty_username = faculty_id
+
+        # ==========================================
+        # OLD FACULTY - LEGACY COMPATIBILITY
+        # ==========================================
+
+        if not faculty_id:
+
+            faculty_username = COURSE_TEACHERS.get(course, "")
+
+            if not faculty_username:
+                raise ValueError(
+                    f"No faculty assigned for course: {course}"
+                )
+
+        # ==========================================
+        # FIND OR CREATE CLASS BATCH
+        # ==========================================
+
+        row = c.execute("""
             SELECT id
             FROM class_batches
-            WHERE course=?
+            WHERE course = ?
             ORDER BY id
             LIMIT 1
-        """, (course,))
-
-        row = c.fetchone()
+        """, (course,)).fetchone()
 
         if row:
 
-            class_id = row[0]
+            class_id = row["id"]
 
             c.execute("""
                 UPDATE class_batches
-                SET faculty_username=?
-                WHERE id=?
-            """, (faculty_username, class_id))
+                SET faculty_username = ?,
+                    faculty_id = ?
+                WHERE id = ?
+            """, (
+                faculty_username,
+                faculty_id,
+                class_id
+            ))
 
         else:
 
             class_name = {
                 "cbse9": "CBSE Class 9",
                 "cbse10": "CBSE Class 10",
+                "cbse11": "CBSE Class 11",
                 "cbse12": "CBSE Class 12"
             }.get(course, course)
 
@@ -2158,14 +2264,16 @@ def get_or_create_salary_class(course):
                     course,
                     subject,
                     faculty_username,
+                    faculty_id,
                     schedule,
                     active_status
                 )
-                VALUES (?, ?, '', ?, '', 1)
+                VALUES (?, ?, '', ?, ?, '', 1)
             """, (
                 class_name,
                 course,
-                faculty_username
+                faculty_username,
+                faculty_id
             ))
 
             class_id = c.lastrowid
@@ -2180,6 +2288,7 @@ def get_or_create_salary_class(course):
 
     finally:
         conn.close()
+
 
 def generate_monthly_class_salary(month_key=None):
 
@@ -2227,7 +2336,7 @@ def generate_monthly_class_salary(month_key=None):
 
             # Get assigned faculty
             c.execute("""
-                SELECT faculty_username
+                SELECT faculty_id, faculty_username
                 FROM class_batches
                 WHERE id = ?
             """, (class_id,))
@@ -2238,7 +2347,8 @@ def generate_monthly_class_salary(month_key=None):
                 print("SALARY SKIPPED: Class not found", class_id)
                 continue
 
-            faculty_username = faculty_row[0]
+            faculty_id = faculty_row[0] or ""
+            faculty_username = faculty_row[1]
 
             if not faculty_username:
                 print("SALARY SKIPPED: Faculty not assigned", class_id)
@@ -2278,10 +2388,15 @@ def generate_monthly_class_salary(month_key=None):
 
             # Create or update faculty salary.
             # IMPORTANT: Existing paid amount is preserved.
+            
+            # Create or update faculty salary.
+            # Preserve existing paid amount.
+
             c.execute("""
                 INSERT INTO class_salary (
                     class_id,
                     faculty_username,
+                    faculty_id,
                     month_key,
                     total_collection_paise,
                     rsc_percentage,
@@ -2292,12 +2407,17 @@ def generate_monthly_class_salary(month_key=None):
                     salary_status,
                     generated_at
                 )
-                VALUES (?, ?, ?, ?, 40, 60, ?, 0, ?, 'pending',
-                        CURRENT_TIMESTAMP)
+                VALUES (
+                    ?, ?, ?, ?, ?,
+                    40, 60, ?, 0, ?,
+                    'pending',
+                    CURRENT_TIMESTAMP
+                )
 
                 ON CONFLICT(class_id, month_key)
                 DO UPDATE SET
                     faculty_username = excluded.faculty_username,
+                    faculty_id = excluded.faculty_id,
                     total_collection_paise = excluded.total_collection_paise,
                     rsc_percentage = 40,
                     faculty_percentage = 60,
@@ -2305,6 +2425,7 @@ def generate_monthly_class_salary(month_key=None):
                     approval_status = 'pending_review',
                     approved_by = '',
                     approved_at = NULL,
+
                     pending_amount_paise = MAX(
                         0,
                         excluded.salary_amount_paise
@@ -2321,14 +2442,17 @@ def generate_monthly_class_salary(month_key=None):
                     END,
 
                     generated_at = CURRENT_TIMESTAMP
+
             """, (
                 class_id,
                 faculty_username,
+                faculty_id,
                 month_key,
                 net_collection,
                 faculty_share,
                 faculty_share
             ))
+
 
             generated_count += 1
 
