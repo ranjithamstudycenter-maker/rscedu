@@ -5419,6 +5419,65 @@ def admin_faculty_application_photo(application_id):
         as_attachment=False
     )
 
+@app.route("/faculty/profile-photo")
+def faculty_profile_photo():
+
+    if not session.get("teacher"):
+        abort(403)
+
+    faculty_id = session.get("faculty_id", "")
+
+    if not faculty_id.startswith("RSC-"):
+        abort(403)
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        faculty = conn.execute("""
+            SELECT photo_path
+            FROM faculty_applications
+            WHERE faculty_id = ?
+              AND status = 'Approved'
+        """, (faculty_id,)).fetchone()
+
+    finally:
+        conn.close()
+
+    if not faculty or not faculty["photo_path"]:
+        abort(404)
+
+    stored_path = os.path.realpath(faculty["photo_path"])
+    allowed_folder = os.path.realpath(FACULTY_PHOTO_FOLDER)
+
+    if os.path.commonpath([
+        allowed_folder,
+        stored_path
+    ]) != allowed_folder:
+        abort(403)
+
+    if not os.path.isfile(stored_path):
+        abort(404)
+
+    extension = os.path.splitext(stored_path)[1].lower()
+
+    mime_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png"
+    }
+
+    mimetype = mime_types.get(extension)
+
+    if not mimetype:
+        abort(403)
+
+    return send_file(
+        stored_path,
+        mimetype=mimetype,
+        as_attachment=False
+    )
+
 # =====================================================
 # ADMIN - ASSIGN CLASS TO APPROVED FACULTY
 # =====================================================
@@ -7213,6 +7272,34 @@ def teacher_dashboard():
 
     username = session["teacher"]
     teacher = teachers.get(username)
+    
+    # ==========================================
+    # FACULTY PROFILE - ID, NAME AND PHOTO
+    # ==========================================
+
+    faculty_profile = None
+
+    faculty_id = session.get("faculty_id", username)
+
+    if faculty_id.startswith("RSC-"):
+
+        profile_conn = sqlite3.connect(DB_PATH)
+        profile_conn.row_factory = sqlite3.Row
+
+        try:
+            faculty_profile = profile_conn.execute("""
+                SELECT
+                    faculty_id,
+                    full_name,
+                    photo_filename,
+                    photo_path
+                FROM faculty_applications
+                WHERE faculty_id = ?
+                  AND status = 'Approved'
+            """, (faculty_id,)).fetchone()
+
+        finally:
+            profile_conn.close()
 
     if not teacher or not teacher.get("active", True):
 
@@ -7560,7 +7647,15 @@ def teacher_dashboard():
     conn.close()
     return render_template(
         "teacher_Dashboard.html",
-        teacher_name=username,
+        teacher_name=(
+            faculty_profile["full_name"]
+            if faculty_profile
+            else username
+        ),
+        faculty_id=faculty_id,
+        faculty_photo_available=bool(
+            faculty_profile and faculty_profile["photo_path"]
+        ),
         course=teacher.get("course", ""),
         meet_link=teacher.get("meet_link", ""),
         total_courses=total_courses,
@@ -8882,6 +8977,37 @@ def admin_dashboard():
                     "status": faculty.get("status"),
                     "assigned_classes": assigned_classes
                 })
+                
+                # ==========================================
+                # FACULTY ID - MONTHLY SALARY SUMMARY
+                # ==========================================
+
+                faculty_id = faculty.get("faculty_id")
+
+                feedback_summary = get_faculty_feedback_summary(
+                    faculty_id
+                )
+
+                faculty_cursor.execute("""
+                    SELECT
+                        COALESCE(SUM(salary_amount_paise), 0),
+                        COALESCE(SUM(paid_amount_paise), 0),
+                        COALESCE(SUM(pending_amount_paise), 0)
+                    FROM class_salary
+                    WHERE faculty_id = ?
+                      AND month_key = ?
+                """, (
+                    faculty_id,
+                    salary_month_key
+                ))
+
+                salary_data = faculty_cursor.fetchone()
+
+                faculty_monthly_salary = {
+                    "generated": (salary_data[0] or 0) / 100,
+                    "paid": (salary_data[1] or 0) / 100,
+                    "pending": (salary_data[2] or 0) / 100
+                }
 
                 # ==========================================
                 # CLASS-WISE FACULTY HR RECORDS
@@ -8900,6 +9026,13 @@ def admin_dashboard():
                         "board": assignment.get("board"),
                         "class_name": assignment.get("class_name"),
                         "subject": assignment.get("subject"),
+                        "feedback_count": feedback_summary["total_feedbacks"],
+                        "average_rating": feedback_summary["average_rating"],
+                        "low_count": feedback_summary["low_count"],
+                        "warning_msg": feedback_summary["warning_msg"],
+                        "salary_generated": faculty_monthly_salary["generated"],
+                        "salary_paid": faculty_monthly_salary["paid"],
+                        "salary_pending": faculty_monthly_salary["pending"],
                         "assignment_status": assignment.get("status")
                     })
 
