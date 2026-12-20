@@ -79,7 +79,19 @@ button:hover{
   {% endif %}
 
   <form method="POST">
-    <input name="username" placeholder="Username" required>
+    <input
+    name="username"
+    value="{{ faculty_id }}"
+    placeholder="Faculty ID"
+    readonly
+    required
+>
+
+<input
+    type="hidden"
+    name="class"
+    value="{{ selected_class }}"
+>
     <input name="password" type="password" placeholder="Password" required>
     <button>Login</button>
   </form>
