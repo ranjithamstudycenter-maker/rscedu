@@ -129,10 +129,37 @@ details summary{cursor:pointer;color:#2563eb;font-weight:600;padding:7px 0}canva
 </div>
   
 <!-- WELCOME -->
-<div class="card welcome-card">
-  <h2>Welcome, {{ teacher_name }}</h2>
-  <p><b>Course:</b> {{ course }}</p>
+
+<div class="card welcome-card"
+     style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
+
+  {% if faculty_photo_available %}
+  <img
+    src="{{ url_for('faculty_profile_photo') }}"
+    alt="Faculty Profile Photo"
+    style="
+      width:100px;
+      height:100px;
+      border-radius:50%;
+      object-fit:cover;
+      border:3px solid #2563eb;
+    ">
+  {% endif %}
+
+  <div>
+    <h2>Welcome, {{ teacher_name }}</h2>
+
+    <p>
+      <b>Faculty ID:</b> {{ faculty_id }}
+    </p>
+
+    <p>
+      <b>Course:</b> {{ course }}
+    </p>
+  </div>
+
 </div>
+
 
   {% if warning_msg %}
 <div class="card"
