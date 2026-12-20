@@ -7689,69 +7689,69 @@ def submit_teacher_feedback():
         return jsonify({"error": "Please provide rating and feedback"}), 400
 
    # Verify assigned active teacher
-if teacher.startswith("RSC-"):
-
-    course_map = {
-        "cbse9": ("CBSE", "9"),
-        "cbse10": ("CBSE", "10"),
-        "cbse11": ("CBSE", "11"),
-        "cbse12": ("CBSE", "12")
-    }
-
-    assignment = course_map.get(course)
-
-    if not assignment:
-        return jsonify({
-            "error": "Invalid faculty course assignment"
-        }), 400
-
-    board, class_number = assignment
-
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-
-    c.execute("""
-        SELECT 1
-        FROM faculty_class_assignments fca
-        JOIN faculty_applications fa
-            ON fa.faculty_id = fca.faculty_id
-        WHERE fca.faculty_id = ?
-          AND LOWER(TRIM(fca.board)) = LOWER(?)
-          AND TRIM(fca.class_name) IN (?, ?, ?)
-          AND fca.status = 'Active'
-          AND fa.status = 'Approved'
-        LIMIT 1
-    """, (
-        teacher,
-        board,
-        class_number,
-        "Class " + class_number,
-        "class " + class_number
-    ))
-
-    assignment_valid = c.fetchone()
-    conn.close()
-
-    if not assignment_valid:
-        return jsonify({
-            "error": "Invalid or inactive faculty assignment"
-        }), 400
-
-else:
-
-    assigned_teacher = next(
-        (
-            name for name, data in teachers.items()
-            if data.get("course") == course
-            and data.get("active", True)
-        ),
-        None
-    )
-
-    if teacher != assigned_teacher:
-        return jsonify({
-            "error": "Invalid teacher for this course"
-        }), 400
+    if teacher.startswith("RSC-"):
+    
+        course_map = {
+            "cbse9": ("CBSE", "9"),
+            "cbse10": ("CBSE", "10"),
+            "cbse11": ("CBSE", "11"),
+            "cbse12": ("CBSE", "12")
+        }
+    
+        assignment = course_map.get(course)
+    
+        if not assignment:
+            return jsonify({
+                "error": "Invalid faculty course assignment"
+            }), 400
+    
+        board, class_number = assignment
+    
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+    
+        c.execute("""
+            SELECT 1
+            FROM faculty_class_assignments fca
+            JOIN faculty_applications fa
+                ON fa.faculty_id = fca.faculty_id
+            WHERE fca.faculty_id = ?
+              AND LOWER(TRIM(fca.board)) = LOWER(?)
+              AND TRIM(fca.class_name) IN (?, ?, ?)
+              AND fca.status = 'Active'
+              AND fa.status = 'Approved'
+            LIMIT 1
+        """, (
+            teacher,
+            board,
+            class_number,
+            "Class " + class_number,
+            "class " + class_number
+        ))
+    
+        assignment_valid = c.fetchone()
+        conn.close()
+    
+        if not assignment_valid:
+            return jsonify({
+                "error": "Invalid or inactive faculty assignment"
+            }), 400
+    
+    else:
+    
+        assigned_teacher = next(
+            (
+                name for name, data in teachers.items()
+                if data.get("course") == course
+                and data.get("active", True)
+            ),
+            None
+        )
+    
+        if teacher != assigned_teacher:
+            return jsonify({
+                "error": "Invalid teacher for this course"
+            }), 400
 
     conn = sqlite3.connect(DB_PATH, timeout=30)
     c = conn.cursor()
