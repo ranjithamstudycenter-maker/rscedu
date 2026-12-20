@@ -7309,6 +7309,60 @@ def teacher_dashboard():
         return redirect("/teacher-login")
 
     course = teacher.get("course", "")
+
+    
+    # ==========================================
+    # EXACT FACULTY CLASS ASSIGNMENT
+    # ==========================================
+
+    faculty_class = ""
+    faculty_board = ""
+    faculty_subject = ""
+
+    course_map = {
+        "cbse9": ("CBSE", "9"),
+        "cbse10": ("CBSE", "10"),
+        "cbse11": ("CBSE", "11"),
+        "cbse12": ("CBSE", "12")
+    }
+
+    if faculty_profile and course in course_map:
+
+        board_name, class_number = course_map[course]
+
+        assignment_conn = sqlite3.connect(DB_PATH)
+        assignment_conn.row_factory = sqlite3.Row
+
+        try:
+            assignment = assignment_conn.execute("""
+                SELECT board, class_name, subject
+                FROM faculty_class_assignments
+                WHERE faculty_id = ?
+                  AND LOWER(TRIM(board)) = LOWER(?)
+                  AND (
+                        TRIM(class_name) = ?
+                        OR TRIM(class_name) = ?
+                        OR TRIM(class_name) = ?
+                  )
+                  AND status = 'Active'
+                ORDER BY id
+                LIMIT 1
+            """, (
+                faculty_id,
+                board_name,
+                class_number,
+                "Class " + class_number,
+                "class " + class_number
+            )).fetchone()
+
+            if assignment:
+                faculty_board = assignment["board"]
+                faculty_class = assignment["class_name"]
+                faculty_subject = assignment["subject"]
+
+        finally:
+            assignment_conn.close()
+
     feedbacks = get_faculty_feedback_list(username)
     summary = get_faculty_feedback_summary(username)
 
@@ -7653,6 +7707,9 @@ def teacher_dashboard():
             else username
         ),
         faculty_id=faculty_id,
+        faculty_class=faculty_class,
+        faculty_board=faculty_board,
+        faculty_subject=faculty_subject,
         faculty_photo_available=bool(
             faculty_profile and faculty_profile["photo_path"]
         ),
