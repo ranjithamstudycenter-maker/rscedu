@@ -1797,6 +1797,48 @@ teachers = {
 }
 
 def get_faculty_feedback_list(username):
+
+    # New faculty: Fetch feedback using Faculty ID
+    if username.startswith("RSC-"):
+
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+
+        try:
+            c = conn.cursor()
+
+            c.execute("""
+                SELECT
+                    phone,
+                    course,
+                    rating,
+                    comment,
+                    submitted_at,
+                    teacher
+                FROM monthly_teacher_feedback
+                WHERE faculty_id = ?
+                ORDER BY submitted_at DESC
+            """, (username,))
+
+            rows = c.fetchall()
+
+            return [
+                {
+                    "phone": row["phone"],
+                    "course": row["course"],
+                    "rating": row["rating"],
+                    "comment": row["comment"],
+                    "time": row["submitted_at"],
+                    "teacher": row["teacher"],
+                    "approved": True
+                }
+                for row in rows
+            ]
+
+        finally:
+            conn.close()
+
+    # Old faculty: Keep existing feedback logic
     if isinstance(feedback_db, list):
         return [
             f for f in feedback_db
@@ -1936,44 +1978,80 @@ def init_faculty_status_table():
 
 def set_faculty_status(username, active, reason=""):
 
+    is_new_faculty = username.startswith("RSC-")
+
     if username not in teachers:
         return
 
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
-    feedback_count = len(get_faculty_feedback_list(username))
+    try:
+        feedback_count = len(get_faculty_feedback_list(username))
 
-    c.execute("""
-        INSERT INTO faculty_status
-        (username, active_status, status_reason, updated_at,
-         feedback_review_after)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(username)
-        DO UPDATE SET
-            active_status = excluded.active_status,
-            status_reason = excluded.status_reason,
-            updated_at = excluded.updated_at,
-            feedback_review_after =
-                CASE
-                    WHEN excluded.active_status = 1
-                    THEN excluded.feedback_review_after
-                    ELSE faculty_status.feedback_review_after
-                END
-    """, (
-        username,
-        1 if active else 0,
-        reason,
-        datetime.now().isoformat(),
-        feedback_count
-    ))
+        faculty_id = username if is_new_faculty else ""
 
-    conn.commit()
-    conn.close()
+        c.execute("""
+            INSERT INTO faculty_status
+            (username, faculty_id, faculty_name,
+             active_status, status_reason, updated_at,
+             feedback_review_after)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+
+            ON CONFLICT(username)
+            DO UPDATE SET
+                faculty_id = excluded.faculty_id,
+                active_status = excluded.active_status,
+                status_reason = excluded.status_reason,
+                updated_at = excluded.updated_at,
+                feedback_review_after =
+                    CASE
+                        WHEN excluded.active_status = 1
+                        THEN excluded.feedback_review_after
+                        ELSE faculty_status.feedback_review_after
+                    END
+        """, (
+            username,
+            faculty_id,
+            session.get("faculty_name", ""),
+            1 if active else 0,
+            reason,
+            datetime.now().isoformat(),
+            feedback_count
+        ))
+
+        # Update all assignments belonging to this Faculty ID
+        if is_new_faculty:
+
+            c.execute("""
+                UPDATE faculty_applications
+                SET status = ?
+                WHERE faculty_id = ?
+            """, (
+                "Approved" if active else "Deactivated",
+                username
+            ))
+            c.execute("""
+                UPDATE faculty_class_assignments
+                SET status = ?
+                WHERE faculty_id = ?
+            """, (
+                "Active" if active else "Inactive",
+                username
+            ))
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
     teachers[username]["active"] = bool(active)
-        # Stop the course live class only when no other
-    # active faculty is assigned to the same course.
+
+    # Stop live class if no other active faculty exists
     if not active:
 
         course = teachers[username].get("course")
@@ -5745,18 +5823,61 @@ def teacher_login():
         approved_faculty["faculty_id"]
         if approved_faculty else ""
     )
+   
     if request.method == "POST":
+
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        if username in teachers and teachers[username]["password"] == password:
-            if not teachers[username].get("active", True):
-                error = "Your account is disabled"
-            else:
-                session["teacher"] = username
-                session["course"] = teachers[username]["course"]
-                return redirect("/teacher-dashboard")
+
+        if not approved_faculty or username != faculty_id:
+
+            error = "No approved faculty assigned to this class."
+
         else:
-            error = "Invalid username or password"
+
+            conn = sqlite3.connect(DB_PATH)
+            conn.row_factory = sqlite3.Row
+
+            try:
+                c = conn.cursor()
+
+                c.execute("""
+                    SELECT faculty_id, full_name, password_hash, status
+                    FROM faculty_applications
+                    WHERE faculty_id = ?
+                """, (faculty_id,))
+
+                faculty = c.fetchone()
+
+            finally:
+                conn.close()
+
+            if (
+                not faculty
+                or faculty["status"] != "Approved"
+                or not check_password_hash(
+                    faculty["password_hash"], password
+                )
+            ):
+                error = "Invalid Faculty ID or password."
+
+            else:
+
+                teachers[faculty_id] = {
+                    "password": "",
+                    "course": selected_class,
+                    "meet_link": "",
+                    "active": True,
+                    "class_live": False
+                }
+
+                session["teacher"] = faculty_id
+                session["faculty_id"] = faculty_id
+                session["faculty_name"] = faculty["full_name"]
+                session["course"] = selected_class
+
+                return redirect("/teacher-dashboard")
+
     return render_template(
     "teacher_login.html",
     error=error,
@@ -7324,10 +7445,19 @@ def teacher_dashboard():
         INNER JOIN class_batches cb
             ON cb.id = cs.class_id
 
-        WHERE cs.faculty_username = ?
-
+        WHERE (
+            cs.faculty_id = ?
+            OR (
+                (cs.faculty_id IS NULL OR cs.faculty_id = '')
+                AND cs.faculty_username = ?
+            )
+        )
+        
         ORDER BY cs.month_key DESC, cb.class_name
-    """, (username,))
+        """, (
+            session.get("faculty_id", ""),
+            username
+        ))
 
     salary_rows = c.fetchall()
 
@@ -7558,7 +7688,57 @@ def submit_teacher_feedback():
     if not teacher or not course or rating not in range(1, 6) or not comment:
         return jsonify({"error": "Please provide rating and feedback"}), 400
 
-    # Verify assigned active teacher
+   # Verify assigned active teacher
+if teacher.startswith("RSC-"):
+
+    course_map = {
+        "cbse9": ("CBSE", "9"),
+        "cbse10": ("CBSE", "10"),
+        "cbse11": ("CBSE", "11"),
+        "cbse12": ("CBSE", "12")
+    }
+
+    assignment = course_map.get(course)
+
+    if not assignment:
+        return jsonify({
+            "error": "Invalid faculty course assignment"
+        }), 400
+
+    board, class_number = assignment
+
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+
+    c.execute("""
+        SELECT 1
+        FROM faculty_class_assignments fca
+        JOIN faculty_applications fa
+            ON fa.faculty_id = fca.faculty_id
+        WHERE fca.faculty_id = ?
+          AND LOWER(TRIM(fca.board)) = LOWER(?)
+          AND TRIM(fca.class_name) IN (?, ?, ?)
+          AND fca.status = 'Active'
+          AND fa.status = 'Approved'
+        LIMIT 1
+    """, (
+        teacher,
+        board,
+        class_number,
+        "Class " + class_number,
+        "class " + class_number
+    ))
+
+    assignment_valid = c.fetchone()
+    conn.close()
+
+    if not assignment_valid:
+        return jsonify({
+            "error": "Invalid or inactive faculty assignment"
+        }), 400
+
+else:
+
     assigned_teacher = next(
         (
             name for name, data in teachers.items()
@@ -7569,7 +7749,9 @@ def submit_teacher_feedback():
     )
 
     if teacher != assigned_teacher:
-        return jsonify({"error": "Invalid teacher for this course"}), 400
+        return jsonify({
+            "error": "Invalid teacher for this course"
+        }), 400
 
     conn = sqlite3.connect(DB_PATH, timeout=30)
     c = conn.cursor()
@@ -7598,11 +7780,13 @@ def submit_teacher_feedback():
 
         c.execute("""
             INSERT INTO monthly_teacher_feedback
-            (phone, course, plan_cycle, teacher, rating, comment, submitted_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            (phone, course, plan_cycle, teacher, rating, comment,
+             submitted_at, faculty_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             phone, course, plan_cycle,
-            teacher, rating, comment, submitted_at
+            teacher, rating, comment, submitted_at,
+            teacher if teacher.startswith("RSC-") else ""
         ))
 
         conn.commit()
