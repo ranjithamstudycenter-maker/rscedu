@@ -21,7 +21,7 @@ from openai import OpenAI
 from email.mime.text import MIMEText
 from datetime import datetime, timedelta
 from werkzeug.utils import secure_filename
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 from openpyxl import load_workbook
 
 from io import BytesIO
@@ -5678,10 +5678,73 @@ def delete_faculty_application(application_id):
     return redirect(
         url_for("admin_dashboard") + "?tab=faculty-applications"
     )
+def get_approved_faculty_for_class(course_code):
 
+    course_map = {
+        "cbse9": ("CBSE", "9"),
+        "cbse10": ("CBSE", "10"),
+        "cbse11": ("CBSE", "11"),
+        "cbse12": ("CBSE", "12")
+    }
+
+    if course_code not in course_map:
+        return None
+
+    board, class_number = course_map[course_code]
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        c = conn.cursor()
+
+        c.execute("""
+            SELECT
+                fa.faculty_id,
+                fa.full_name
+            FROM faculty_class_assignments fca
+            JOIN faculty_applications fa
+                ON fa.faculty_id = fca.faculty_id
+            WHERE LOWER(TRIM(fca.board)) = LOWER(?)
+              AND (
+                    TRIM(fca.class_name) = ?
+                    OR TRIM(fca.class_name) = ?
+                    OR TRIM(fca.class_name) = ?
+              )
+              AND fca.status = 'Active'
+              AND fa.status = 'Approved'
+            ORDER BY fa.full_name
+            LIMIT 1
+        """, (
+            board,
+            class_number,
+            "Class " + class_number,
+            "class " + class_number
+        ))
+
+        return c.fetchone()
+
+    finally:
+        conn.close()
+        
 @app.route("/teacher-login", methods=["GET", "POST"])
 def teacher_login():
+
     error = ""
+
+    selected_class = request.args.get(
+        "class",
+        request.form.get("class", "")
+    )
+
+    approved_faculty = get_approved_faculty_for_class(
+        selected_class
+    )
+
+    faculty_id = (
+        approved_faculty["faculty_id"]
+        if approved_faculty else ""
+    )
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
@@ -5694,7 +5757,12 @@ def teacher_login():
                 return redirect("/teacher-dashboard")
         else:
             error = "Invalid username or password"
-    return render_template("teacher_login.html", error=error)
+    return render_template(
+    "teacher_login.html",
+    error=error,
+    faculty_id=faculty_id,
+    selected_class=selected_class
+)
 
  
 @app.route("/start-class", methods=["POST"])
