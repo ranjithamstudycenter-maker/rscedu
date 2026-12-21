@@ -86,73 +86,90 @@ body{margin:0;font-family:Poppins,Arial,sans-serif;background:var(--page);color:
 .instructions h2{font-size:19px;color:var(--navy);margin:0 0 12px}.instructions h3{font-size:14px;color:#1d4ed8;margin:13px 0 3px}.instructions ul{padding-left:20px;margin:3px 0 8px}.instructions li{margin:2px 0}.warning{color:#b91c1c;font-weight:600;margin-top:12px}
 /* Faculty Guidelines - Professional Card Layout */
 
+
 .guidelines-section {
-    margin: 24px 0;
+    margin: 26px 0;
 }
 
 .guidelines-heading {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
 }
 
 .guidelines-heading h2 {
-    color: #142b4a;
+    color: #172b4d;
     font-size: 21px;
-    margin-bottom: 5px;
+    font-weight: 700;
+    margin: 0 0 4px;
 }
 
 .guidelines-heading p {
-    color: #64748b;
+    color: #7b8798;
     font-size: 13px;
     margin: 0;
 }
 
 .guidelines-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
 }
 
 .guideline-card {
-    background: #fff;
-    border: 1px solid #e5eaf1;
-    border-radius: 14px;
-    padding: 19px 21px;
-    box-shadow: 0 3px 12px rgba(15,23,42,.035);
-    transition: transform .2s, box-shadow .2s;
+    background: #ffffff;
+    border: 1px solid #e9edf3;
+    border-radius: 15px;
+    padding: 21px 18px;
+    min-height: 180px;
+    box-shadow: 0 5px 18px rgba(30, 50, 80, 0.045);
+    transition: all .25s ease;
 }
 
 .guideline-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 7px 20px rgba(15,23,42,.08);
+    transform: translateY(-4px);
+    border-color: #cbd9eb;
+    box-shadow: 0 10px 25px rgba(30, 50, 80, 0.09);
 }
 
 .guideline-title {
     display: flex;
-    align-items: center;
-    gap: 11px;
-    margin-bottom: 10px;
-    color: #173b70;
-    font-size: 15px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 12px;
+    color: #203b60;
+    font-size: 14px;
     font-weight: 700;
 }
 
 .guideline-icon {
-    width: 37px;
-    height: 37px;
-    flex-shrink: 0;
+    width: 43px;
+    height: 43px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #edf4ff;
-    border-radius: 10px;
-    font-size: 18px;
+    background: #f0f5fb;
+    color: #426b9b;
+    border-radius: 13px;
+    font-size: 21px;
 }
 
 .guideline-card p {
-    color: #64748b;
-    font-size: 13px;
+    color: #718096;
+    font-size: 12px;
     line-height: 1.75;
     margin: 0;
+}
+
+@media(max-width:1000px) {
+    .guidelines-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width:600px) {
+    .guidelines-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .policy-violation {
@@ -213,7 +230,7 @@ details summary{cursor:pointer;color:#2563eb;font-weight:600;padding:7px 0}canva
 
 </div>
 
-  
+<div class="container">
 <!-- FACULTY PROFILE -->
 <div class="card welcome-card"
      style="
@@ -871,7 +888,7 @@ details summary{cursor:pointer;color:#2563eb;font-weight:600;padding:7px 0}canva
 
       {% endfor %}
 </div>
-
+</div>
 <script>
 
 function startClass() {
