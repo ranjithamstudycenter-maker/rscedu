@@ -208,367 +208,259 @@ details summary{cursor:pointer;color:#2563eb;font-weight:600;padding:7px 0}canva
 @media(max-width:700px){.container{padding:0 13px;margin:16px auto 35px}.header{padding:13px 16px}.card{padding:19px 17px;margin-bottom:16px}.dashboard-grid-two,.dashboard-grid-three{grid-template-columns:1fr}.salary-metrics{grid-template-columns:1fr 1fr;gap:10px}.salary-metric{padding:15px}.salary-metric h3{font-size:21px}.salary-section-title{align-items:flex-start}.btn{width:100%}.live-card input{margin-bottom:12px}}
 @media(max-width:420px){.salary-metrics{grid-template-columns:1fr}.brand-title{font-size:17px}}
 
-/* =====================================
-   SOFT PASTEL FACULTY DASHBOARD THEME
-===================================== */
 
-/* Overall page */
+/* ==========================================
+   RSC FACULTY DASHBOARD
+   MEDIUM + BRIGHT PROFESSIONAL THEME
+========================================== */
+
+:root {
+    --page-bg: #eaf0fa;
+    --text-main: #263650;
+}
+
+/* Main page */
 body {
-    background: #eef2f9;
-    color: #26364b;
+    background: #eaf0fa !important;
+    color: var(--text-main);
 }
 
 /* Header */
 .header {
-    background: linear-gradient(135deg, #e8efff, #f4f0ff);
-    border-bottom: 1px solid #dce4f2;
-    box-shadow: 0 3px 15px rgba(70, 90, 130, 0.06);
+    background: linear-gradient(120deg, #d6e7ff, #e4dcff) !important;
+    border-bottom: 2px solid #c4d5f0;
 }
 
-/* Main dashboard background */
+/* Main content area */
 .container {
-    background: #f4f6fc;
+    background: #edf2fc !important;
     border-radius: 22px;
-    padding: 24px;
-    margin-top: 25px;
 }
 
-/* General dashboard containers */
+/* Common section styling */
 .card {
-    background: #fdfdff;
-    border: 1px solid #e2e8f3;
-    border-radius: 18px;
-    box-shadow: 0 5px 18px rgba(65, 85, 125, 0.055);
+    border: 1px solid rgba(100, 120, 160, .18);
+    box-shadow: 0 6px 18px rgba(49, 67, 105, .075);
 }
-
-/* Welcome section */
-.welcome-card {
-    background: linear-gradient(120deg, #e8f1ff, #f0edff);
-    border: 1px solid #dce5f5;
-    box-shadow: 0 5px 18px rgba(65, 85, 125, 0.06);
-}
-
-/* Profile photo border */
-.welcome-card img {
-    border: 4px solid #d3def5 !important;
-}
-
-/* Guidelines section */
-.guidelines-section {
-    background: #f0f3fa;
-    padding: 23px;
-    border: 1px solid #e3e8f2;
-    border-radius: 19px;
-}
-
-/* Guideline cards */
-.guideline-card {
-    background: linear-gradient(145deg, #ffffff, #f3f6fc);
-    border: 1px solid #e0e7f2;
-    box-shadow: 0 4px 14px rgba(65, 85, 125, 0.045);
-}
-
-/* Guideline icons */
-.guideline-icon {
-    background: #e5edff;
-    color: #536fa8;
-}
-
-/* Salary summary cards - soft pastel colours */
-.salary-blue {
-    background: linear-gradient(135deg, #dceaff, #cbdcff);
-    color: #284c82;
-}
-
-.salary-purple {
-    background: linear-gradient(135deg, #eee5ff, #dfd2ff);
-    color: #634b91;
-}
-
-.salary-green {
-    background: linear-gradient(135deg, #dff5eb, #c9eadb);
-    color: #256b50;
-}
-
-.salary-orange {
-    background: linear-gradient(135deg, #fff0dc, #ffe2c2);
-    color: #945d27;
-}
-
-.salary-metric h3 {
-    color: inherit;
-}
-
-.salary-metric p {
-    opacity: .85;
-}
-
-/* Salary table */
-.salary-table th {
-    background: #e9eef8;
-}
-
-.salary-table td {
-    background: #fcfdff;
-}
-
-.salary-table tr:hover td {
-    background: #f0f4fc;
-}
-
-/* Student and feedback tables */
-.card table:not(.salary-table) th {
-    background: #e9eef8;
-}
-
-.card table:not(.salary-table) td {
-    background: #fcfdff;
-}
-
-/* Feedback cards */
-.feedback-card {
-    background: #fffaf4;
-    border-top: 3px solid #e9c99f;
-}
-
-.analytics-card {
-    background: #f1f5ff;
-    border-top: 3px solid #c4d3f5;
-}
-
-/* Live class card */
-.live-card {
-    background: #eff9f5;
-    border-top: 3px solid #b9dfce;
-}
-
-/* Payment history */
-.payout-box {
-    background: #f0f4fc;
-}
-
-/* Responsive */
-@media(max-width:700px) {
-    .container {
-        padding: 14px;
-        border-radius: 14px;
-    }
-
-    .guidelines-section {
-        padding: 15px;
-    }
-}
-
-/* =====================================
-   INDIVIDUAL PASTEL COLOURS
-===================================== */
 
 /* Welcome profile */
 .welcome-card {
-    background: linear-gradient(120deg, #e4efff, #eae8ff) !important;
+    background: linear-gradient(115deg, #cce3ff, #dcd6ff) !important;
+    border: 1px solid #b7cdf2 !important;
 }
 
-/* Individual Faculty Guideline Cards */
+.welcome-card h2 {
+    color: #173c75 !important;
+}
+
+.welcome-card p {
+    color: #344c70 !important;
+}
+
+/* Guidelines outer section */
+.guidelines-section {
+    background: linear-gradient(120deg, #ded9ff, #d7eaff) !important;
+    border: 1px solid #c3c8f0 !important;
+    border-radius: 18px;
+    padding: 24px;
+}
+
+.guidelines-heading h2 {
+    color: #293b78 !important;
+}
+
+.guidelines-heading p {
+    color: #59658a !important;
+}
+
+/* Individual guideline cards */
 .guideline-card:nth-child(1) {
-    background: #eaf3ff;
-    border-color: #d3e4fb;
+    background: #d2e8ff !important;
+    border-color: #a9d0f7 !important;
 }
 
 .guideline-card:nth-child(2) {
-    background: #fff0f2;
-    border-color: #f5d9df;
+    background: #ffdce5 !important;
+    border-color: #f3b7c8 !important;
 }
 
 .guideline-card:nth-child(3) {
-    background: #eaf8f0;
-    border-color: #d1ecdc;
+    background: #d3f2df !important;
+    border-color: #a8dfbd !important;
 }
 
 .guideline-card:nth-child(4) {
-    background: #fff5e8;
-    border-color: #f3e1c7;
+    background: #ffe8c5 !important;
+    border-color: #f1cf94 !important;
 }
 
 .guideline-card:nth-child(5) {
-    background: #f0ebff;
-    border-color: #dfd5fa;
+    background: #e4d9ff !important;
+    border-color: #c7b5f2 !important;
 }
 
 .guideline-card:nth-child(6) {
-    background: #e8f8fa;
-    border-color: #d0ebef;
+    background: #cceff1 !important;
+    border-color: #a3dadd !important;
 }
 
 .guideline-card:nth-child(7) {
-    background: #fdf0e8;
-    border-color: #f3dfd0;
+    background: #ffdfc9 !important;
+    border-color: #f0c09f !important;
 }
 
 .guideline-card:nth-child(8) {
-    background: #f0f3e8;
-    border-color: #dfe7d0;
+    background: #e2edc8 !important;
+    border-color: #c5d99e !important;
 }
 
-/* Matching icon backgrounds */
-.guideline-card:nth-child(1) .guideline-icon {
-    background: #d6e7ff;
-    color: #3769a8;
+.guideline-title {
+    color: #263b59 !important;
 }
 
-.guideline-card:nth-child(2) .guideline-icon {
-    background: #fbdde3;
-    color: #ad526b;
+.guideline-card p {
+    color: #4c5c73 !important;
 }
 
-.guideline-card:nth-child(3) .guideline-icon {
-    background: #d6efdf;
-    color: #347b54;
+/* Guideline icon backgrounds */
+.guideline-icon {
+    background: rgba(255,255,255,.65) !important;
+    color: #315a91 !important;
 }
 
-.guideline-card:nth-child(4) .guideline-icon {
-    background: #f8e5c9;
-    color: #a36a2b;
+/* Policy warning */
+.policy-violation {
+    background: #ffe0e0 !important;
+    border-color: #f3aaaa !important;
+    border-left: 5px solid #e05252 !important;
+    color: #a52b2b !important;
 }
 
-.guideline-card:nth-child(5) .guideline-icon {
-    background: #e2d9fb;
-    color: #7254a8;
-}
-
-.guideline-card:nth-child(6) .guideline-icon {
-    background: #d4eff2;
-    color: #347e89;
-}
-
-.guideline-card:nth-child(7) .guideline-icon {
-    background: #f8dfcf;
-    color: #a96843;
-}
-
-.guideline-card:nth-child(8) .guideline-icon {
-    background: #e1e9d5;
-    color: #647c42;
-}
-
-/* Salary dashboard main container */
-.container > .card:not(.welcome-card):not(.live-card):not(.feedback-card):not(.analytics-card) {
-    background: #f0f5ff;
-}
-
-/* Students waiting for admission */
-.dashboard-grid-two > .card:first-child {
-    background: #f4efff;
-    border-color: #e4daf8;
-}
-
-/* Live class control */
-.live-card {
-    background: #eaf8f1 !important;
-    border-color: #d1ebdc;
-}
-
-/* Feedback summary */
-.feedback-card {
-    background: #fff5eb !important;
-    border-color: #f3dfca;
-}
-
-/* Performance card */
-.dashboard-grid-three > .card:nth-child(2) {
-    background: #fff0f3;
-    border-color: #f3d9df;
-}
-
-/* Performance graph */
-.analytics-card {
-    background: #eaf4ff !important;
-    border-color: #d5e5f7;
-}
-
-/* Recent feedback section */
-.container > .feedback-card:last-child {
-    background: #f2f7ed !important;
-    border-color: #dce8d2;
-}
-
-/* Gentle hover effect */
-.guideline-card:hover {
-    filter: brightness(0.98);
-    transform: translateY(-3px);
-}
-
-/* DIFFERENT COLOURS FOR EACH MAIN SECTION */
-
-/* Welcome */
-.container > .welcome-card {
-    background: linear-gradient(135deg, #e1efff, #e9e7ff) !important;
-}
-
-/* Guidelines outer container */
-.guidelines-section {
-    background: linear-gradient(135deg, #f1ebff, #e9f2ff) !important;
-    border-color: #dedaf5 !important;
-}
-
-/* Salary Dashboard */
+/* Salary dashboard */
 .container > .card:has(.salary-section-title) {
-    background: linear-gradient(135deg, #fff1e6, #fff8ed) !important;
-    border-color: #f2dfce !important;
+    background: linear-gradient(120deg, #ffe6bd, #fff0d8) !important;
+    border-color: #efce9b !important;
 }
 
-/* Students Waiting */
-.dashboard-grid-two > .card:first-child {
-    background: linear-gradient(135deg, #f0eaff, #f8f2ff) !important;
-}
-
-/* Live Class */
-.dashboard-grid-two > .live-card {
-    background: linear-gradient(135deg, #e2f6eb, #effaf3) !important;
-}
-
-/* Feedback Summary */
-.dashboard-grid-three > .feedback-card {
-    background: linear-gradient(135deg, #fff0e8, #fff7ef) !important;
-}
-
-/* Performance */
-.dashboard-grid-three > .card:nth-child(2) {
-    background: linear-gradient(135deg, #ffeaf0, #fff2f5) !important;
-}
-
-/* Performance Graph */
-.dashboard-grid-three > .analytics-card {
-    background: linear-gradient(135deg, #e5f3ff, #eff8ff) !important;
-}
-
-/* Recent Feedback */
-.container > .feedback-card:last-child {
-    background: linear-gradient(135deg, #e8f5e9, #f2f9ee) !important;
+.salary-section-title h2 {
+    color: #75430f !important;
 }
 
 /* Salary metric boxes */
 .salary-blue {
-    background: #dceaff !important;
-    color: #284c82 !important;
+    background: linear-gradient(135deg, #3478d4, #5799ee) !important;
+    color: #ffffff !important;
 }
 
 .salary-purple {
-    background: #eadfff !important;
-    color: #634b91 !important;
+    background: linear-gradient(135deg, #7651c5, #9875e5) !important;
+    color: #ffffff !important;
 }
 
 .salary-green {
-    background: #d8f1e3 !important;
-    color: #256b50 !important;
+    background: linear-gradient(135deg, #21875d, #43ad7e) !important;
+    color: #ffffff !important;
 }
 
 .salary-orange {
-    background: #ffe8cf !important;
-    color: #945d27 !important;
+    background: linear-gradient(135deg, #d27b25, #efa344) !important;
+    color: #ffffff !important;
 }
 
-.salary-metric h3 {
-    color: inherit !important;
+.salary-metric h3,
+.salary-metric p,
+.salary-metric span {
+    color: #ffffff !important;
+}
+
+/* Salary table */
+.salary-table th {
+    background: #f5d9a8 !important;
+    color: #624319 !important;
+}
+
+.salary-table td {
+    background: #fffaf1 !important;
+}
+
+.salary-table tr:hover td {
+    background: #fff0d5 !important;
+}
+
+/* Payment history */
+.payout-box {
+    background: #fff4df !important;
+    border-color: #efd7ac !important;
+}
+
+/* Students waiting for admission */
+.dashboard-grid-two > .card:first-child {
+    background: linear-gradient(135deg, #e3d9ff, #eee7ff) !important;
+    border-color: #cfc0f2 !important;
+}
+
+.dashboard-grid-two > .card:first-child table th {
+    background: #8063c5 !important;
+    color: #ffffff !important;
+}
+
+/* Live class control */
+.dashboard-grid-two > .live-card {
+    background: linear-gradient(135deg, #ccefdc, #e1f8e9) !important;
+    border-color: #a9ddbf !important;
+}
+
+.live-card h2 {
+    color: #176044 !important;
+}
+
+/* Feedback summary */
+.dashboard-grid-three > .feedback-card {
+    background: linear-gradient(135deg, #ffd9c8, #ffeadc) !important;
+    border-color: #f0bda5 !important;
+}
+
+/* Performance */
+.dashboard-grid-three > .card:nth-child(2) {
+    background: linear-gradient(135deg, #ffdfeb, #ffedf3) !important;
+    border-color: #efbfd0 !important;
+}
+
+/* Performance graph */
+.dashboard-grid-three > .analytics-card {
+    background: linear-gradient(135deg, #cceaff, #e2f4ff) !important;
+    border-color: #acd8f2 !important;
+}
+
+/* Recent feedback */
+.container > .feedback-card:last-child {
+    background: linear-gradient(135deg, #d8edcf, #eaf5df) !important;
+    border-color: #c0dcae !important;
+}
+
+.container > .feedback-card:last-child > div {
+    background: #f8fff3 !important;
+    border-left-color: #65a65b !important;
+}
+
+/* Buttons */
+.start-btn {
+    background: #21875d !important;
+}
+
+.end-btn {
+    background: #d94b55 !important;
+}
+
+.salary-pdf-btn {
+    background: #3478d4 !important;
+}
+
+/* Mobile layout */
+@media(max-width:700px) {
+    .guidelines-section {
+        padding: 15px;
+    }
 }
 
 </style>
