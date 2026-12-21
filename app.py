@@ -1628,7 +1628,18 @@ def init_faculty_salary_db():
                   AND cb.faculty_id != ''
               )
         """)
-
+        # ==========================================
+        # FACULTY ID MIGRATION - SALARY PAYOUTS
+        # ==========================================
+        
+        c.execute("PRAGMA table_info(salary_payouts)")
+        payout_columns = [row[1] for row in c.fetchall()]
+        
+        if "faculty_id" not in payout_columns:
+            c.execute("""
+                ALTER TABLE salary_payouts
+                ADD COLUMN faculty_id TEXT DEFAULT ''
+            """)
         # ==========================================
         # BACKFILL OLD PAYOUT RECORDS WITH FACULTY ID
         # ==========================================
@@ -1907,11 +1918,31 @@ def get_faculty_feedback_summary(username):
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
-    c.execute("""
-        SELECT feedback_review_after
-        FROM faculty_status
-        WHERE username=?
-    """, (username,))
+        if username.startswith("RSC-"):
+
+        c.execute("""
+            SELECT feedback_review_after
+            FROM faculty_status
+            WHERE faculty_id = ?
+               OR (
+                    (faculty_id IS NULL OR faculty_id = '')
+                    AND username = ?
+               )
+            ORDER BY
+                CASE
+                    WHEN faculty_id = ? THEN 0
+                    ELSE 1
+                END
+            LIMIT 1
+        """, (username, username, username))
+
+    else:
+
+        c.execute("""
+            SELECT feedback_review_after
+            FROM faculty_status
+            WHERE username = ?
+        """, (username,))
 
     row = c.fetchone()
     conn.close()
@@ -2033,9 +2064,6 @@ def set_faculty_status(username, active, reason=""):
 
     is_new_faculty = username.startswith("RSC-")
 
-    if username not in teachers:
-        return
-
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
@@ -2102,34 +2130,37 @@ def set_faculty_status(username, active, reason=""):
     finally:
         conn.close()
 
-    teachers[username]["active"] = bool(active)
+        # Update in-memory teacher status when available
+    if username in teachers:
 
-    # Stop live class if no other active faculty exists
-    if not active:
+        teachers[username]["active"] = bool(active)
 
-        course = teachers[username].get("course")
+        # Stop live class if no other active faculty exists
+        if not active:
 
-        other_active = any(
-            name != username
-            and details.get("course") == course
-            and details.get("active", True)
-            for name, details in teachers.items()
-        )
+            course = teachers[username].get("course")
 
-        if not other_active and course:
+            other_active = any(
+                name != username
+                and details.get("course") == course
+                and details.get("active", True)
+                for name, details in teachers.items()
+            )
 
-            conn = sqlite3.connect(DB_PATH)
-            c = conn.cursor()
+            if not other_active and course:
 
-            c.execute("""
-                UPDATE live_classes
-                SET live=0,
-                    meet_link=''
-                WHERE course=?
-            """, (course,))
+                conn = sqlite3.connect(DB_PATH)
+                c = conn.cursor()
 
-            conn.commit()
-            conn.close()
+                c.execute("""
+                    UPDATE live_classes
+                    SET live=0,
+                        meet_link=''
+                    WHERE course=?
+                """, (course,))
+
+                conn.commit()
+                conn.close()
 
             teachers[username]["class_live"] = False
             teachers[username]["meet_link"] = ""
@@ -7110,11 +7141,15 @@ def faculty_salary_statement(salary_id):
 
     try:
 
-        # Fetch only the logged-in faculty's salary
+        
+        # Fetch only the logged-in faculty's salary using Faculty ID
+        faculty_id = session.get("faculty_id", "")
+
         c.execute("""
             SELECT
                 cs.id,
                 cs.faculty_username,
+                cs.faculty_id,
                 cs.month_key,
                 cs.total_collection_paise,
                 cs.rsc_percentage,
@@ -7137,17 +7172,25 @@ def faculty_salary_statement(salary_id):
             INNER JOIN class_batches cb
                 ON cb.id = cs.class_id
 
-            WHERE cs.id=?
-              AND cs.faculty_username=?
+            WHERE cs.id = ?
+              AND (
+                    cs.faculty_id = ?
+                    OR (
+                        (cs.faculty_id IS NULL OR cs.faculty_id = '')
+                        AND cs.faculty_username = ?
+                    )
+              )
 
-        """, (salary_id, username))
+        """, (salary_id, faculty_id, username))
 
         salary = c.fetchone()
+
 
         if not salary:
             return "Salary statement not found.", 404
 
-        # Fetch completed payout history
+        
+        # Fetch completed payout history using Faculty ID
         c.execute("""
             SELECT
                 amount_paise,
@@ -7158,15 +7201,22 @@ def faculty_salary_statement(salary_id):
 
             FROM salary_payouts
 
-            WHERE salary_id=?
-              AND faculty_username=?
-              AND payout_status='completed'
+            WHERE salary_id = ?
+              AND (
+                    faculty_id = ?
+                    OR (
+                        (faculty_id IS NULL OR faculty_id = '')
+                        AND faculty_username = ?
+                    )
+              )
+              AND payout_status = 'completed'
 
             ORDER BY payment_date ASC, id ASC
 
-        """, (salary_id, username))
+        """, (salary_id, faculty_id, username))
 
         payments = c.fetchall()
+
 
         # Prepare PDF in memory
         buffer = BytesIO()
@@ -7694,6 +7744,7 @@ def teacher_dashboard():
     c.execute("""
         SELECT
             cs.id,
+            cs.faculty_id,
             cb.class_name,
             cb.course,
             cs.month_key,
@@ -7735,6 +7786,11 @@ def teacher_dashboard():
 
         salary_id = row["id"]
 
+        salary_faculty_id = (
+            row["faculty_id"]
+            or session.get("faculty_id", "")
+        )
+
         collection = int(
             row["total_collection_paise"] or 0
         )
@@ -7761,6 +7817,7 @@ def teacher_dashboard():
         class_salary_pending += pending_amount
 
         # Individual payout history
+                # Individual payout history using Faculty ID
         c.execute("""
             SELECT
                 amount_paise,
@@ -7771,11 +7828,22 @@ def teacher_dashboard():
 
             FROM salary_payouts
 
-            WHERE salary_id=?
-              AND payout_status='completed'
+            WHERE salary_id = ?
+              AND (
+                    faculty_id = ?
+                    OR (
+                        (faculty_id IS NULL OR faculty_id = '')
+                        AND faculty_username = ?
+                    )
+              )
+              AND payout_status = 'completed'
 
             ORDER BY payment_date DESC, id DESC
-        """, (salary_id,))
+        """, (
+            salary_id,
+            salary_faculty_id,
+            username
+        ))
 
         payout_rows = c.fetchall()
 
@@ -8298,10 +8366,12 @@ def admin_record_salary_payment():
         # Lock transaction to prevent concurrent overpayment
         c.execute("BEGIN IMMEDIATE")
 
+        
         c.execute("""
             SELECT
                 id,
                 faculty_username,
+                faculty_id,
                 month_key,
                 salary_amount_paise,
                 paid_amount_paise,
@@ -8319,11 +8389,13 @@ def admin_record_salary_payment():
         (
             salary_id,
             faculty_username,
+            faculty_id,
             salary_month,
             salary_amount,
             paid_amount,
             approval_status
         ) = salary
+
 
         # Salary payment is allowed only after admin approval
         if approval_status != "approved":
@@ -8364,11 +8436,14 @@ def admin_record_salary_payment():
             salary_status = "pending"
 
         # Save individual payment history
+        
+        # Save individual payment history using Faculty ID
         c.execute("""
             INSERT INTO salary_payouts
             (
                 salary_id,
                 faculty_username,
+                faculty_id,
                 amount_paise,
                 razorpayx_payout_id,
                 idempotency_key,
@@ -8382,18 +8457,20 @@ def admin_record_salary_payment():
                 payment_notes,
                 recorded_by
             )
-            VALUES (?, ?, ?, '', ?, 'completed',
+            VALUES (?, ?, ?, ?, '', ?, 'completed',
                     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, '',
                     'Bank Transfer', ?, ?, ?, 'Admin')
         """, (
             salary_id,
             faculty_username,
+            faculty_id or "",
             amount_paise,
             uuid.uuid4().hex,
             payment_date,
             payment_reference,
             payment_notes
         ))
+
 
         # Update salary totals
         c.execute("""
@@ -8731,6 +8808,7 @@ def admin_dashboard():
                 cb.class_name,
                 cb.course,
                 cb.faculty_username,
+                cb.faculty_id,
 
                 (
                     SELECT COUNT(*)
@@ -8780,6 +8858,7 @@ def admin_dashboard():
                 class_name,
                 course,
                 faculty_username,
+                faculty_id,
                 enrolled_students,
                 net_collection_paise,
                 salary_id,
@@ -8840,6 +8919,7 @@ def admin_dashboard():
                 "class_name": class_name,
                 "course": course,
                 "faculty": faculty_username,
+                "faculty_id": faculty_id or "",
                 "enrolled": enrolled_students or 0,
                 "collection": net_collection_paise / 100,
                 "rsc_share": rsc_share_paise / 100,
@@ -8927,7 +9007,13 @@ def admin_dashboard():
             
             faculty_salary_classes = [
                 row for row in class_salary_rows
-                if row["faculty"] == username
+                if (
+                    row.get("faculty_id") == username
+                    or (
+                        not row.get("faculty_id")
+                        and row["faculty"] == username
+                    )
+                )
             ]
             
             total_faculty_collection = sum(
