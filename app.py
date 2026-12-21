@@ -1913,10 +1913,10 @@ def get_faculty_feedback_list(username):
     
 def get_faculty_feedback_summary(username):
 
-    feedbacks = get_faculty_feedback_list(username)
+        feedbacks = get_faculty_feedback_list(username)
 
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
 
         if username.startswith("RSC-"):
 
