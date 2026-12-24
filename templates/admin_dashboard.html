@@ -2349,7 +2349,30 @@ document.addEventListener("DOMContentLoaded", () => {
     border-color: #1e40af;
     color: #ffffff;
 }
+/* FACULTY AVAILABILITY TAGS */
+.faculty-availability-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 7px 0 12px;
+}
 
+.availability-tag {
+    display: inline-block;
+    padding: 5px 10px;
+    background: #eef4ff;
+    color: #2455a4;
+    border: 1px solid #d5e2ff;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/* COURSE SUGGESTION */
+.faculty-app-details p {
+    overflow-wrap: anywhere;
+}
 </style>
 
 <div id="faculty-applications" class="tab-content">
@@ -2488,7 +2511,27 @@ document.addEventListener("DOMContentLoaded", () => {
                                         <p><strong>Subjects:</strong>
                                             {{ faculty.school_subjects | join(", ") }}
                                         </p>
-
+                                         <!-- FACULTY AVAILABILITY -->
+                                        <p><strong>Preferred Availability:</strong></p>
+                                        
+                                        {% if faculty.availability_slots %}
+                                            <div class="faculty-availability-list">
+                                                {% for slot in faculty.availability_slots %}
+                                                    <span class="availability-tag">{{ slot }}</span>
+                                                {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <p>Not specified</p>
+                                        {% endif %}
+                                        
+                                        
+                                        <!-- FACULTY COURSE SUGGESTION -->
+                                        {% if faculty.course_suggestion %}
+                                            <p>
+                                                <strong>Suggested Course / Subject:</strong>
+                                                {{ faculty.course_suggestion }}
+                                            </p>
+                                        {% endif %}
                                         <p><strong>Submitted:</strong>
                                             {{ faculty.submitted_at }}
                                         </p>
