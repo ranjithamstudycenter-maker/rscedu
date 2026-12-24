@@ -15436,6 +15436,45 @@ def payment_success():
 def home():
     return render_template("home.html")
 
+@app.route("/our-faculty")
+def public_faculty_list():
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        faculties = conn.execute("""
+            SELECT DISTINCT
+                fa.faculty_id,
+                fa.full_name,
+                fa.qualification,
+                fa.experience,
+                fa.institution,
+                fa.boards,
+                fa.school_subjects
+
+            FROM faculty_applications fa
+
+            INNER JOIN faculty_class_assignments fca
+                ON fa.faculty_id = fca.faculty_id
+
+            LEFT JOIN faculty_status fs
+                ON fs.username = fa.faculty_id
+
+            WHERE fa.status = 'Approved'
+              AND fca.status = 'Active'
+              AND COALESCE(fs.active_status, 1) = 1
+
+            ORDER BY fa.full_name
+        """).fetchall()
+
+    finally:
+        conn.close()
+
+    return render_template(
+        "faculty.html",
+        faculties=faculties
+    )
 
 @app.route("/about")
 def about():
