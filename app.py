@@ -1268,7 +1268,27 @@ def init_faculty_applications_db():
                 ALTER TABLE faculty_applications
                 ADD COLUMN photo_path TEXT DEFAULT ''
             """)
-            
+                # ==========================================
+        # FACULTY AVAILABILITY & COURSE SUGGESTION
+        # ==========================================
+
+        c.execute("PRAGMA table_info(faculty_applications)")
+
+        existing_columns = [
+            row[1] for row in c.fetchall()
+        ]
+
+        if "availability_slots" not in existing_columns:
+            c.execute("""
+                ALTER TABLE faculty_applications
+                ADD COLUMN availability_slots TEXT DEFAULT '[]'
+            """)
+
+        if "course_suggestion" not in existing_columns:
+            c.execute("""
+                ALTER TABLE faculty_applications
+                ADD COLUMN course_suggestion TEXT DEFAULT ''
+            """)    
         c.execute("""
             CREATE INDEX IF NOT EXISTS
             idx_faculty_application_status
@@ -5336,6 +5356,11 @@ def faculty_register():
         school_classes = request.form.getlist("school_classes")
         school_subjects = request.form.getlist("school_subjects")
         engineering_subjects = request.form.getlist("engineering_subjects")
+        availability_slots = request.form.getlist("availability_slots")
+
+        course_suggestion = request.form.get(
+            "course_suggestion", ""
+        ).strip()
 
         # ---------------------------------
         # 2. BASIC VALIDATION
@@ -5512,12 +5537,13 @@ def faculty_register():
                 qualification, experience, institution,
                 address, category, boards,
                 school_classes, school_subjects,
-                engineering_subjects, password_hash,
+                engineering_subjects, availability_slots,
+                course_suggestion, password_hash,
                 resume_filename, resume_path,
                 photo_filename, photo_path,
                 status
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             full_name,
             email,
@@ -9693,6 +9719,8 @@ def admin_dashboard():
                 school_classes,
                 school_subjects,
                 engineering_subjects,
+                availability_slots,
+                course_suggestion,
                 photo_filename,
                 photo_path,
                 status,
@@ -9710,7 +9738,8 @@ def admin_dashboard():
                 "boards",
                 "school_classes",
                 "school_subjects",
-                "engineering_subjects"
+                "engineering_subjects",
+                "availability_slots"
             ]:
                 try:
                     faculty[field] = json.loads(
