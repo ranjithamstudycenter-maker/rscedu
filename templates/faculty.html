@@ -1,0 +1,124 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    .faculty-page {
+        max-width: 1200px;
+        margin: 45px auto;
+        padding: 20px;
+    }
+
+    .faculty-heading {
+        text-align: center;
+        margin-bottom: 35px;
+    }
+
+    .faculty-heading h1 {
+        font-size: 34px;
+        margin-bottom: 10px;
+        color: #172554;
+    }
+
+    .faculty-heading p {
+        color: #64748b;
+    }
+
+    .faculty-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 25px;
+    }
+
+    .faculty-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 25px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+
+    .faculty-avatar {
+        width: 85px;
+        height: 85px;
+        border-radius: 50%;
+        background: #dbeafe;
+        color: #1d4ed8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        font-weight: 700;
+        margin: 0 auto 18px;
+    }
+
+    .faculty-card h3 {
+        color: #172554;
+        margin-bottom: 8px;
+    }
+
+    .faculty-card p {
+        color: #64748b;
+        margin: 7px 0;
+        font-size: 14px;
+    }
+
+    .faculty-empty {
+        text-align: center;
+        padding: 45px 15px;
+        color: #64748b;
+    }
+</style>
+
+<div class="faculty-page">
+
+    <div class="faculty-heading">
+        <h1>Our Faculty</h1>
+        <p>Meet our dedicated and qualified educators.</p>
+    </div>
+
+    {% if faculties %}
+
+    <div class="faculty-grid">
+
+        {% for faculty in faculties %}
+
+        <div class="faculty-card">
+
+            <div class="faculty-avatar">
+                {{ faculty.full_name[0]|upper }}
+            </div>
+
+            <h3>{{ faculty.full_name }}</h3>
+
+            <p>{{ faculty.qualification }}</p>
+
+            <p>
+                Experience:
+                {{ faculty.experience or 0 }} years
+            </p>
+
+            {% if faculty.institution %}
+            <p>{{ faculty.institution }}</p>
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="faculty-empty">
+        <h3>Faculty profiles will be available soon.</h3>
+        <p>We are updating our faculty information.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
