@@ -2937,7 +2937,7 @@ def save_user():
             datetime.now().strftime("%Y-%m-%d %H:%M")
         ))
 
-                conn.commit()
+          conn.commit()
 
         # ==========================================
         # NOTIFY FACULTY AFTER STUDENT OTP VERIFICATION
