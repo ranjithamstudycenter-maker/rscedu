@@ -151,12 +151,24 @@ def init_db():
     except:
         pass
 
+        # ==========================================
+    # FACULTY EMAIL NOTIFICATION STATUS
+    # ==========================================
+
     try:
         c.execute("""
-        ALTER TABLE students
-        ADD COLUMN demo_done INTEGER DEFAULT 0
+            ALTER TABLE students
+            ADD COLUMN otp_faculty_email_sent INTEGER DEFAULT 0
         """)
-    except:
+    except sqlite3.OperationalError:
+        pass
+
+    try:
+        c.execute("""
+            ALTER TABLE students
+            ADD COLUMN enrollment_faculty_email_sent INTEGER DEFAULT 0
+        """)
+    except sqlite3.OperationalError:
         pass
 
     # =====================================================
@@ -2183,7 +2195,223 @@ COURSE_TEACHERS = {
     "Maths": "Balakumar"
 
 }
+# ==========================================
+# GET APPROVED FACULTY EMAILS FOR A COURSE
+# ==========================================
 
+def get_faculty_emails_for_course(course):
+
+    course_map = {
+        "cbse9": ("CBSE", "9"),
+        "cbse10": ("CBSE", "10"),
+        "cbse11": ("CBSE", "11"),
+        "cbse12": ("CBSE", "12")
+    }
+
+    if course not in course_map:
+        return []
+
+    board, class_number = course_map[course]
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    c = conn.cursor()
+
+    try:
+
+        c.execute("""
+            SELECT DISTINCT fa.email
+            FROM faculty_class_assignments fca
+
+            JOIN faculty_applications fa
+                ON fa.faculty_id = fca.faculty_id
+
+            WHERE LOWER(TRIM(fca.board)) = LOWER(?)
+
+              AND TRIM(fca.class_name) IN (?, ?, ?)
+
+              AND fca.status = 'Active'
+
+              AND fa.status = 'Approved'
+
+              AND fa.email IS NOT NULL
+
+              AND TRIM(fa.email) != ''
+        """, (
+            board,
+            class_number,
+            "Class " + class_number,
+            "class " + class_number
+        ))
+
+        rows = c.fetchall()
+
+        return [
+            row[0].strip()
+            for row in rows
+            if row[0]
+        ]
+
+    except Exception as e:
+
+        print("FACULTY EMAIL LOOKUP ERROR:", str(e))
+        return []
+
+    finally:
+        conn.close()
+
+# ==========================================
+# SEND STUDENT OTP VERIFICATION EMAIL TO FACULTY
+# ==========================================
+
+def send_student_otp_notification_to_faculty(
+    student_name,
+    course
+):
+
+    faculty_emails = get_faculty_emails_for_course(course)
+
+    if not faculty_emails:
+        print("No approved faculty found for course:", course)
+        return False
+
+    try:
+
+        sender_email = "ranjithamstudycenter@gmail.com"
+        email_password = os.environ.get("EMAIL_PASS")
+
+        if not email_password:
+            print("FACULTY EMAIL ERROR: EMAIL_PASS is missing.")
+            return False
+
+        subject = "New Demo-Eligible Student - Ranjitham Study Center"
+
+        body = f"""
+Dear Faculty,
+
+A new student has completed mobile OTP verification
+and is now eligible to attend the demo class.
+
+Student Details:
+
+Student Name: {student_name}
+Course: {course}
+
+Please check your faculty dashboard for further details.
+
+Thank you.
+
+With regards,
+
+RANJITHAM STUDY CENTER
+Academic Team
+"""
+
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+
+            server.starttls()
+            server.login(sender_email, email_password)
+
+            for faculty_email in faculty_emails:
+
+                msg = MIMEText(body, "plain", "utf-8")
+                msg["Subject"] = subject
+                msg["From"] = sender_email
+                msg["To"] = faculty_email
+
+                server.send_message(msg)
+
+        print(
+            "STUDENT OTP NOTIFICATION SENT:",
+            student_name,
+            course
+        )
+
+        return True
+
+    except Exception as e:
+
+        print("STUDENT OTP EMAIL ERROR:", str(e))
+        return False
+
+# ==========================================
+# SEND STUDENT ENROLLMENT EMAIL TO FACULTY
+# ==========================================
+
+def send_student_enrollment_notification_to_faculty(
+    student_name,
+    course,
+    amount,
+    max_hours
+):
+
+    faculty_emails = get_faculty_emails_for_course(course)
+
+    if not faculty_emails:
+        print("No approved faculty found for course:", course)
+        return False
+
+    try:
+
+        sender_email = "ranjithamstudycenter@gmail.com"
+        email_password = os.environ.get("EMAIL_PASS")
+
+        if not email_password:
+            print("FACULTY EMAIL ERROR: EMAIL_PASS is missing.")
+            return False
+
+        subject = "New Student Enrolment - Ranjitham Study Center"
+
+        body = f"""
+Dear Faculty,
+
+We are pleased to inform you that a new student
+has successfully completed the monthly fee payment
+and is now officially enrolled.
+
+Student Details:
+
+Student Name: {student_name}
+Course: {course}
+Payment Amount: Rs. {amount}
+Monthly Class Allocation: {max_hours}
+
+Please check your faculty dashboard for further details
+and manage the student's academic sessions accordingly.
+
+Thank you.
+
+With regards,
+
+RANJITHAM STUDY CENTER
+Academic Team
+"""
+
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+
+            server.starttls()
+            server.login(sender_email, email_password)
+
+            for faculty_email in faculty_emails:
+
+                msg = MIMEText(body, "plain", "utf-8")
+                msg["Subject"] = subject
+                msg["From"] = sender_email
+                msg["To"] = faculty_email
+
+                server.send_message(msg)
+
+        print(
+            "STUDENT ENROLLMENT NOTIFICATION SENT:",
+            student_name,
+            course
+        )
+
+        return True
+
+    except Exception as e:
+
+        print("ENROLLMENT FACULTY EMAIL ERROR:", str(e))
+        return False
 # ==========================================
 # GET OR CREATE CLASS BATCH FOR SALARY
 # ==========================================
@@ -2709,7 +2937,45 @@ def save_user():
             datetime.now().strftime("%Y-%m-%d %H:%M")
         ))
 
-        conn.commit()
+                conn.commit()
+
+        # ==========================================
+        # NOTIFY FACULTY AFTER STUDENT OTP VERIFICATION
+        # ==========================================
+
+        try:
+
+            c.execute("""
+                SELECT otp_faculty_email_sent
+                FROM students
+                WHERE phone = ? AND course = ?
+            """, (phone, course))
+
+            email_status = c.fetchone()
+
+            if email_status and email_status[0] == 0:
+
+                email_sent = send_student_otp_notification_to_faculty(
+                    name,
+                    course
+                )
+
+                if email_sent:
+
+                    c.execute("""
+                        UPDATE students
+                        SET otp_faculty_email_sent = 1
+                        WHERE phone = ? AND course = ?
+                    """, (phone, course))
+
+                    conn.commit()
+
+        except Exception as email_error:
+
+            print(
+                "FACULTY OTP NOTIFICATION ERROR:",
+                str(email_error)
+            )
 
         return jsonify({
             "status": "ok",
@@ -3554,7 +3820,50 @@ def payment_success_api():
     finally:
         conn.close()
 
-    
+        # ==========================================
+    # NOTIFY FACULTY AFTER SUCCESSFUL ENROLMENT
+    # ==========================================
+
+    try:
+
+        email_conn = sqlite3.connect(DB_PATH, timeout=30)
+        email_c = email_conn.cursor()
+
+        email_c.execute("""
+            SELECT enrollment_faculty_email_sent
+            FROM students
+            WHERE phone = ? AND course = ?
+        """, (phone, course))
+
+        email_status = email_c.fetchone()
+
+        if email_status and email_status[0] == 0:
+
+            email_sent = send_student_enrollment_notification_to_faculty(
+                user.get("name", ""),
+                course,
+                amount,
+                classes_per_month
+            )
+
+            if email_sent:
+
+                email_c.execute("""
+                    UPDATE students
+                    SET enrollment_faculty_email_sent = 1
+                    WHERE phone = ? AND course = ?
+                """, (phone, course))
+
+                email_conn.commit()
+
+        email_conn.close()
+
+    except Exception as email_error:
+
+        print(
+            "FACULTY ENROLLMENT NOTIFICATION ERROR:",
+            str(email_error)
+        )
     # ==========================================
     # CLASS-WISE TUITION PAYMENT RECORD
     # Only confirmed CBSE tuition courses
