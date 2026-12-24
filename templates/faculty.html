@@ -429,6 +429,55 @@
     color: #334155;
 }
 
+.board-section {
+    margin-bottom: 45px;
+}
+
+.board-heading {
+    background: linear-gradient(135deg, #1e3a8a, #4338ca);
+    color: white;
+    padding: 16px 22px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+.board-heading h2 {
+    font-size: 23px;
+}
+
+.class-section {
+    margin-bottom: 35px;
+}
+
+.class-heading {
+    color: #1e40af;
+    font-size: 20px;
+    margin-bottom: 18px;
+    padding-left: 12px;
+    border-left: 4px solid #7c3aed;
+}
+
+.faculty-photo {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto 18px;
+    border: 3px solid #dbeafe;
+}
+
+.subject-tag {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin: 4px;
+    font-weight: 600;
+}
+
 </style>
 <body>
 
@@ -468,74 +517,92 @@
         <p>Meet our dedicated and qualified educators.</p>
     </div>
 
-    {% if faculties %}
+{% if faculty_groups %}
 
-    <div class="faculty-grid">
+    {% for board_group in faculty_groups %}
 
-        {% for faculty in faculties %}
+    <section class="board-section">
 
-        <div class="faculty-card">
+        <div class="board-heading">
+            <h2>{{ board_group.board }} Board</h2>
+        </div>
 
-            <div class="faculty-avatar">
-                {{ faculty.full_name[0]|upper }}
+        {% for class_group in board_group.classes %}
+
+        <div class="class-section">
+
+            <h3 class="class-heading">
+                {{ class_group.class_name }}
+            </h3>
+
+            <div class="faculty-grid">
+
+                {% for faculty in class_group.faculties %}
+
+                <div class="faculty-card">
+
+                    <img
+                        src="{{ url_for(
+                            'public_faculty_photo',
+                            faculty_id=faculty.faculty_id
+                        ) }}"
+                        alt="{{ faculty.full_name }}"
+                        class="faculty-photo"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                    >
+
+                    <div class="faculty-avatar" style="display:none;">
+                        {{ faculty.full_name[0]|upper }}
+                    </div>
+
+                    <h3>{{ faculty.full_name }}</h3>
+
+                    <p>{{ faculty.qualification }}</p>
+
+                    <p>
+                        Experience:
+                        {{ faculty.experience or 0 }} years
+                    </p>
+
+                    {% if faculty.institution %}
+                    <p>{{ faculty.institution }}</p>
+                    {% endif %}
+
+                    <div class="faculty-assignments">
+
+                        <h4>Teaching Subjects</h4>
+
+                        {% for subject in faculty.subjects %}
+                        <span class="subject-tag">
+                            {{ subject }}
+                        </span>
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
             </div>
-
-            <h3>{{ faculty.full_name }}</h3>
-
-            <p>{{ faculty.qualification }}</p>
-
-            <p>
-                Experience:
-                {{ faculty.experience or 0 }} years
-            </p>
-
-            {% if faculty.institution %}
-            <p>{{ faculty.institution }}</p>
-            {% endif %}
-            
-<div class="faculty-assignments">
-
-    <h4>Teaching Details</h4>
-
-    {% for assignment in faculty.assignments %}
-
-    <div class="assignment-item">
-
-        <p>
-            <strong>Board:</strong>
-            {{ assignment.board }}
-        </p>
-
-        <p>
-            <strong>Class:</strong>
-            {{ assignment.class_name }}
-        </p>
-
-        <p>
-            <strong>Subject:</strong>
-            {{ assignment.subject }}
-        </p>
-
-    </div>
-
-    {% endfor %}
-
-</div>
 
         </div>
 
         {% endfor %}
 
-    </div>
+    </section>
 
-    {% else %}
+    {% endfor %}
+
+{% else %}
 
     <div class="faculty-empty">
         <h3>Faculty profiles will be available soon.</h3>
         <p>We are updating our faculty information.</p>
     </div>
 
-    {% endif %}
+{% endif %}
+
 
 </div>
 
