@@ -789,6 +789,31 @@ textarea[name="address"] {
                         <label class="choice"><input type="radio" name="category" value="Both" onchange="updateCategory()"> Both</label>
                     </div>
                 </section>
+                
+                <!-- FACULTY AVAILABILITY -->
+                <section class="section">
+                
+                    <div class="section-heading">
+                        <span class="section-number">03</span>
+                        <div>
+                            <h2>Preferred Teaching Availability</h2>
+                            <p>Select your preferred teaching time slots.</p>
+                        </div>
+                    </div>
+                
+                    <div class="subject-panel">
+                
+                        <p class="hint">
+                            Each teaching session is 75 minutes.
+                            You may select multiple preferred time slots.
+                        </p>
+                
+                        <div id="availabilitySlots" class="choice-box">
+                        </div>
+                
+                    </div>
+                
+                </section>
 
                 <!-- 3. SCHOOL DETAILS -->
                 <section id="schoolSection" class="section" style="display:none;">
@@ -870,6 +895,37 @@ textarea[name="address"] {
                                 <label class="choice"><input type="checkbox" name="engineering_subjects" value="Engineering Mathematics IV"> Engineering Mathematics IV</label>
                             </div>
                         </div>
+                    </div>
+                </section>
+                <!-- FACULTY COURSE SUGGESTION -->
+                <section class="section">
+                    <div class="section-heading">
+                        <span class="section-number">06</span>
+                        <div>
+                            <h2>Course / Subject Suggestion</h2>
+                            <p>Suggest a new course or subject you would like to teach.</p>
+                        </div>
+                    </div>
+                
+                    <div class="subject-panel">
+                        <label for="courseSuggestion">
+                            Your Course / Subject Suggestion
+                            <span style="color:#777;">(Optional)</span>
+                        </label>
+                
+                        <textarea
+                            id="courseSuggestion"
+                            name="course_suggestion"
+                            rows="4"
+                            placeholder="Example: Artificial Intelligence, Data Science, Advanced Mathematics..."
+                            style="width:100%; margin-top:10px; resize:vertical;"
+                        ></textarea>
+                
+                        <p class="hint">
+                            If your preferred course or subject is not listed above,
+                            you may suggest it here. Our administration team will review
+                            your suggestion.
+                        </p>
                     </div>
                 </section>
                 <!-- RESUME + ACCOUNT SECURITY ROW -->
@@ -1119,6 +1175,58 @@ photoInput.addEventListener("change", function () {
 
         this.submit();
     });
+
+function generateAvailabilitySlots() {
+
+    const start = 5 * 60;
+    const end = 21 * 60;
+    const duration = 75;
+
+    for (
+        let time = start;
+        time + duration <= end;
+        time += duration
+    ) {
+        // Exclude 1:45 PM – 3:00 PM slot
+        if (time === (13 * 60 + 45)) {
+            continue;
+        }
+        const finish = time + duration;
+
+        function formatTime(minutes) {
+            const hour = Math.floor(minutes / 60);
+            const minute = minutes % 60;
+            const suffix = hour >= 12 ? "PM" : "AM";
+            const displayHour = hour % 12 || 12;
+
+            return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
+        }
+
+        const startTime = formatTime(time);
+        const endTime = formatTime(finish);
+
+        const value =
+            `${String(Math.floor(time / 60)).padStart(2, "0")}:${String(time % 60).padStart(2, "0")}`;
+
+        const label = document.createElement("label");
+        label.className = "choice";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.name = "availability_slots";
+        checkbox.value = value;
+
+        label.appendChild(checkbox);
+        label.appendChild(
+            document.createTextNode(`${startTime} – ${endTime}`)
+        );
+
+        availabilityContainer.appendChild(label);
+    }
+}
+
+generateAvailabilitySlots();
+
 </script>
 </body>
 </html>
