@@ -4992,6 +4992,9 @@ def student_status():
         print("🔥 ERROR in student-status:", str(e))
         return jsonify({"logged_in": False})
 # -------------------- TEACHER --------------------
+
+
+
 @app.route("/faculty")
 def faculty_portal():
     return render_template("faculty_register.html")
@@ -5265,6 +5268,7 @@ def faculty_register():
         conn.commit()
         conn.close()
 
+        
         return f"""
         <!DOCTYPE html>
         <html lang="en">
@@ -5727,6 +5731,123 @@ def assign_class_to_faculty(faculty_id):
         conn.close()
 
 # =====================================================
+# RSC - FACULTY APPROVAL / REJECTION EMAIL
+# =====================================================
+
+def send_faculty_review_email(
+    faculty_id,
+    full_name,
+    email,
+    status,
+    rejection_reason=""
+):
+
+    try:
+
+        sender_email = "ranjithamstudycenter@gmail.com"
+        email_password = os.environ.get("EMAIL_PASS")
+
+        if not email_password:
+            print("FACULTY EMAIL ERROR: EMAIL_PASS is missing.")
+            return False
+
+        if status == "Approved":
+
+            subject = f"Faculty Application Approved - {faculty_id}"
+
+            body = f"""
+Dear {full_name},
+
+Congratulations!
+
+We are pleased to inform you that your faculty application
+has been approved by Ranjitham Study Center.
+
+Once students complete OTP verification and become eligible
+to attend the demo class, you will receive an email notification
+with the relevant details.
+
+We look forward to working with you and having you as a part
+of our academic team.
+
+Thank you for joining our team.
+
+With regards,
+
+RANJITHAM STUDY CENTER
+Faculty Recruitment Team
+Faculty ID: {faculty_id}
+"""
+
+        elif status == "Rejected":
+
+            subject = f"Update on Your Faculty Application - {faculty_id}"
+
+            body = f"""
+Dear {full_name},
+
+Thank you for your interest in joining Ranjitham Study Center.
+
+After reviewing your faculty application, we regret to inform
+you that your application has not been approved at this time.
+
+Reason(s) for rejection:
+
+{rejection_reason}
+
+Please review the above feedback and make the necessary
+corrections before submitting a new application, if reapplication
+is permitted.
+
+Thank you for your understanding.
+
+With regards,
+
+RANJITHAM STUDY CENTER
+Faculty Recruitment Team
+Faculty ID: {faculty_id}
+"""
+
+        else:
+            return False
+
+        msg = MIMEText(body, "plain", "utf-8")
+
+        msg["Subject"] = subject
+        msg["From"] = sender_email
+        msg["To"] = email
+
+        with smtplib.SMTP(
+            "smtp.gmail.com", 587, timeout=20
+        ) as server:
+
+            server.starttls()
+
+            server.login(
+                sender_email,
+                email_password
+            )
+
+            server.send_message(msg)
+
+        print(
+            "FACULTY REVIEW EMAIL SENT:",
+            faculty_id,
+            status
+        )
+
+        return True
+
+    except Exception as e:
+
+        print(
+            "FACULTY REVIEW EMAIL ERROR:",
+            str(e)
+        )
+
+        return False
+
+# =====================================================
 # ADMIN - APPROVE / REJECT FACULTY APPLICATION
 # =====================================================
 
@@ -5763,7 +5884,9 @@ def review_faculty_application(application_id):
                 faculty_id,
                 boards,
                 school_classes,
-                school_subjects
+                school_subjects,
+                full_name,
+                email
             FROM faculty_applications
             WHERE id = ?
         """, (application_id,))
@@ -5781,6 +5904,9 @@ def review_faculty_application(application_id):
         school_classes = json.loads(application[3] or "[]")
         school_subjects = json.loads(application[4] or "[]")
 
+        full_name = application[5]
+        faculty_email = application[6]
+        
         # Only pending applications can be reviewed
         if current_status != "Pending Approval":
             return "This application has already been reviewed.", 409
@@ -5862,6 +5988,18 @@ def review_faculty_application(application_id):
                 return "Application status could not be updated.", 409
 
         conn.commit()
+
+        # -----------------------------------------
+        # SEND FACULTY APPROVAL / REJECTION EMAIL
+        # -----------------------------------------
+
+        send_faculty_review_email(
+            faculty_id=faculty_id,
+            full_name=full_name,
+            email=faculty_email,
+            status="Approved" if action == "approve" else "Rejected",
+            rejection_reason=rejection_reason
+        )
 
         return redirect(
             url_for("admin_dashboard") +
