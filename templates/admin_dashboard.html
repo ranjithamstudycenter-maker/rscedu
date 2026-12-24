@@ -796,7 +796,69 @@ iframe{
     <p style="text-align:center;color:#64748b;margin-bottom:28px;">
         Faculty performance, account status and class monitoring
     </p>
+<div class="faculty-pending-count">
+        <strong>Pending Applications:</strong>
+        <span>
+            {{ faculty_applications
+                | selectattr('status', 'equalto', 'Pending Approval')
+                | list | length }}
+        </span>
+    </div>
 
+    {% set boards_list = ["CBSE", "Matric", "ICSE", "IGCSE"] %}
+    {% set classes_list = ["6", "7", "8", "9", "10", "11", "12"] %}
+    
+<div class="faculty-board-tabs">
+
+    <!-- BOARD BUTTONS - FIRST ROW -->
+    <div class="faculty-board-buttons">
+
+        <button type="button"
+                class="faculty-board-tab active"
+                onclick="showFacultyBoard('CBSE', this)">
+            CBSE
+        </button>
+
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showFacultyBoard('Matric', this)">
+            Matric
+        </button>
+
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showFacultyBoard('ICSE', this)">
+            ICSE
+        </button>
+
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showFacultyBoard('IGCSE', this)">
+            IGCSE
+        </button>
+
+    </div>
+
+    <!-- CLASS BUTTONS - SECOND ROW -->
+    <div class="faculty-class-tabs" id="facultyClassTabs">
+
+        <button type="button"
+                class="faculty-class-tab active"
+                onclick="filterFacultyClass('all', this)">
+            All Classes
+        </button>
+
+        {% for class_no in ["6","7","8","9","10","11","12"] %}
+            <button type="button"
+                    class="faculty-class-tab"
+                    onclick="filterFacultyClass('{{ class_no }}', this)">
+                Class {{ class_no }}
+            </button>
+        {% endfor %}
+
+    </div>
+
+</div>
     
 <style>
 .faculty-hr-grid {
