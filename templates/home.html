@@ -899,6 +899,34 @@
   line-height: 1.6;
 }
 
+.faculty-apply-menu {
+    position: relative;
+    display: inline-block;
+}
+
+.apply-blink {
+    position: absolute;
+    top: -19px;
+    right: -12px;
+    background: #ff1744;
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 10px;
+    white-space: nowrap;
+    animation: applyBlink 1s infinite;
+}
+
+@keyframes applyBlink {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.25;
+    }
+}
+
         
 </style>
 
@@ -926,7 +954,12 @@
             <a href="{{ url_for('materials') }}">Materials</a>
             <a href="{{ url_for('practice') }}">Practice</a>
             <a href="{{ url_for('contact') }}">Contact</a>
-            <a href="/faculty">Application Form </a>
+            
+            <a href="/faculty" class="faculty-apply-menu">
+                <span class="apply-blink">APPLY NOW</span>
+                Faculty Application form
+            </a>
+
             
         </div> 
         <div class="nav-right">
