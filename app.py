@@ -5946,6 +5946,71 @@ def faculty_profile_photo():
         as_attachment=False
     )
 
+@app.route("/faculty/public-photo/<string:faculty_id>")
+def public_faculty_photo(faculty_id):
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        faculty = conn.execute("""
+            SELECT fa.photo_path
+
+            FROM faculty_applications fa
+
+            LEFT JOIN faculty_status fs
+                ON fs.username = fa.faculty_id
+
+            WHERE fa.faculty_id = ?
+              AND fa.status = 'Approved'
+              AND COALESCE(fs.active_status, 1) = 1
+
+              AND EXISTS (
+                  SELECT 1
+                  FROM faculty_class_assignments fca
+                  WHERE fca.faculty_id = fa.faculty_id
+                    AND fca.status = 'Active'
+              )
+
+        """, (faculty_id,)).fetchone()
+
+    finally:
+        conn.close()
+
+    if not faculty or not faculty["photo_path"]:
+        abort(404)
+
+    stored_path = os.path.realpath(faculty["photo_path"])
+    allowed_folder = os.path.realpath(FACULTY_PHOTO_FOLDER)
+
+    if os.path.commonpath([
+        allowed_folder,
+        stored_path
+    ]) != allowed_folder:
+        abort(403)
+
+    if not os.path.isfile(stored_path):
+        abort(404)
+
+    extension = os.path.splitext(stored_path)[1].lower()
+
+    mime_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png"
+    }
+
+    mimetype = mime_types.get(extension)
+
+    if not mimetype:
+        abort(403)
+
+    return send_file(
+        stored_path,
+        mimetype=mimetype,
+        as_attachment=False
+    )
+
 # =====================================================
 # ADMIN - ASSIGN CLASS TO APPROVED FACULTY
 # =====================================================
