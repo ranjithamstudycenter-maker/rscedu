@@ -15502,6 +15502,7 @@ def home():
     return render_template("home.html")
 
 
+
 @app.route("/our-faculty")
 def public_faculty_list():
 
@@ -15532,40 +15533,69 @@ def public_faculty_list():
               AND fca.status = 'Active'
               AND COALESCE(fs.active_status, 1) = 1
 
-            ORDER BY fa.full_name, fca.board, fca.class_name
+            ORDER BY
+                fca.board,
+                fca.class_name,
+                fa.full_name
+
         """).fetchall()
 
-        faculty_data = {}
+        board_groups = {}
 
         for row in rows:
 
+            board = row["board"]
+            class_name = row["class_name"]
             faculty_id = row["faculty_id"]
 
-            if faculty_id not in faculty_data:
-                faculty_data[faculty_id] = {
+            if board not in board_groups:
+                board_groups[board] = {}
+
+            if class_name not in board_groups[board]:
+                board_groups[board][class_name] = {}
+
+            if faculty_id not in board_groups[board][class_name]:
+
+                board_groups[board][class_name][faculty_id] = {
                     "faculty_id": faculty_id,
                     "full_name": row["full_name"],
                     "qualification": row["qualification"],
                     "experience": row["experience"],
                     "institution": row["institution"],
-                    "assignments": []
+                    "subjects": []
                 }
 
-            faculty_data[faculty_id]["assignments"].append({
-                "board": row["board"],
-                "class_name": row["class_name"],
-                "subject": row["subject"]
-            })
+            subject = row["subject"]
 
-        faculties = list(faculty_data.values())
+            if subject not in board_groups[board][class_name][faculty_id]["subjects"]:
+                board_groups[board][class_name][faculty_id]["subjects"].append(subject)
+
+        faculty_groups = []
+
+        for board, classes in board_groups.items():
+
+            class_groups = []
+
+            for class_name, faculty_dict in classes.items():
+
+                class_groups.append({
+                    "class_name": class_name,
+                    "faculties": list(faculty_dict.values())
+                })
+
+            faculty_groups.append({
+                "board": board,
+                "classes": class_groups
+            })
 
     finally:
         conn.close()
 
     return render_template(
         "faculty.html",
-        faculties=faculties
+        faculty_groups=faculty_groups
     )
+
 
 @app.route("/about")
 def about():
