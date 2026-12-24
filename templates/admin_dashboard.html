@@ -797,7 +797,7 @@ iframe{
         Faculty performance, account status and class monitoring
     </p>
 <div class="faculty-pending-count">
-        <strong>Pending Applications:</strong>
+        <strong>Approved Applications:</strong>
         <span>
             {{ faculty_applications
                 | selectattr('status', 'equalto', 'Pending Approval')
@@ -814,26 +814,26 @@ iframe{
     <div class="faculty-board-buttons">
 
         <button type="button"
-                class="faculty-board-tab active"
-                onclick="showFacultyBoard('CBSE', this)">
+                class="hr-board-tab active"
+                onclick="showHRBoard('CBSE', this)">
             CBSE
         </button>
 
         <button type="button"
                 class="faculty-board-tab"
-                onclick="showFacultyBoard('Matric', this)">
+                onclick="showHRBoard('Matric', this)">    
             Matric
         </button>
 
         <button type="button"
                 class="faculty-board-tab"
-                onclick="showFacultyBoard('ICSE', this)">
+                onclick="showHRBoard('ICSE', this)">    
             ICSE
         </button>
 
         <button type="button"
                 class="faculty-board-tab"
-                onclick="showFacultyBoard('IGCSE', this)">
+                onclick="showHRBoard('IGCSE', this)">
             IGCSE
         </button>
 
@@ -843,15 +843,15 @@ iframe{
     <div class="faculty-class-tabs" id="facultyClassTabs">
 
         <button type="button"
-                class="faculty-class-tab active"
-                onclick="filterFacultyClass('all', this)">
+                class="hr-class-tab active"
+                onclick="filterHRClass('all', this)"
             All Classes
         </button>
 
         {% for class_no in ["6","7","8","9","10","11","12"] %}
             <button type="button"
-                    class="faculty-class-tab"
-                    onclick="filterFacultyClass('{{ class_no }}', this)">
+                    class="hr-class-tab active"
+                    onclick="filterHRClass('{{ class_no }}', this)">
                 Class {{ class_no }}
             </button>
         {% endfor %}
@@ -903,11 +903,11 @@ iframe{
     Approved Faculty – Class-wise Assignments
 </h3>
 
-<div class="faculty-hr-grid">
-
+<div class="faculty-hr-grid" id="hrFacultyGrid">
     {% for data in class_wise_faculty_hr %}
-
-    <div class="faculty-hr-card">
+    <div class="faculty-hr-card"
+         data-board="{{ data.board }}"
+         data-class="{{ data.class_name }}">
 
         <h3>{{ data.full_name }}</h3>
 
@@ -2712,7 +2712,53 @@ document.addEventListener("DOMContentLoaded", function () {
         showFacultyBoard("CBSE", defaultButton);
     }
 });
+let selectedHRBoard = "CBSE";
+let selectedHRClass = "all";
 
+function filterHRFaculty() {
+
+    document.querySelectorAll("#hrFacultyGrid .faculty-hr-card")
+        .forEach(card => {
+
+            const board = card.dataset.board;
+            const className = card.dataset.class;
+
+            const boardMatch =
+                selectedHRBoard === "all" ||
+                board === selectedHRBoard;
+
+            const classMatch =
+                selectedHRClass === "all" ||
+                className === selectedHRClass;
+
+            card.style.display =
+                boardMatch && classMatch ? "block" : "none";
+        });
+}
+
+function showHRBoard(board, clickedButton) {
+
+    selectedHRBoard = board;
+
+    document.querySelectorAll(".hr-board-tab")
+        .forEach(button => button.classList.remove("active"));
+
+    clickedButton.classList.add("active");
+
+    filterHRFaculty();
+}
+
+function filterHRClass(className, clickedButton) {
+
+    selectedHRClass = className;
+
+    document.querySelectorAll(".hr-class-tab")
+        .forEach(button => button.classList.remove("active"));
+
+    clickedButton.classList.add("active");
+
+    filterHRFaculty();
+}
 
 </script>
 
