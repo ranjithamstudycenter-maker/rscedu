@@ -70,6 +70,32 @@
         padding: 45px 15px;
         color: #64748b;
     }
+
+.faculty-assignments {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.faculty-assignments h4 {
+    color: #1d4ed8;
+    margin-bottom: 12px;
+    text-align: center;
+}
+
+.assignment-item {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+}
+
+.assignment-item p {
+    margin: 5px 0;
+    color: #334155;
+}
+
 </style>
 
 <div class="faculty-page">
@@ -103,6 +129,35 @@
             {% if faculty.institution %}
             <p>{{ faculty.institution }}</p>
             {% endif %}
+            
+<div class="faculty-assignments">
+
+    <h4>Teaching Details</h4>
+
+    {% for assignment in faculty.assignments %}
+
+    <div class="assignment-item">
+
+        <p>
+            <strong>Board:</strong>
+            {{ assignment.board }}
+        </p>
+
+        <p>
+            <strong>Class:</strong>
+            {{ assignment.class_name }}
+        </p>
+
+        <p>
+            <strong>Subject:</strong>
+            {{ assignment.subject }}
+        </p>
+
+    </div>
+
+    {% endfor %}
+
+</div>
 
         </div>
 
