@@ -15436,6 +15436,7 @@ def payment_success():
 def home():
     return render_template("home.html")
 
+
 @app.route("/our-faculty")
 def public_faculty_list():
 
@@ -15443,15 +15444,16 @@ def public_faculty_list():
     conn.row_factory = sqlite3.Row
 
     try:
-        faculties = conn.execute("""
-            SELECT DISTINCT
+        rows = conn.execute("""
+            SELECT
                 fa.faculty_id,
                 fa.full_name,
                 fa.qualification,
                 fa.experience,
                 fa.institution,
-                fa.boards,
-                fa.school_subjects
+                fca.board,
+                fca.class_name,
+                fca.subject
 
             FROM faculty_applications fa
 
@@ -15465,8 +15467,32 @@ def public_faculty_list():
               AND fca.status = 'Active'
               AND COALESCE(fs.active_status, 1) = 1
 
-            ORDER BY fa.full_name
+            ORDER BY fa.full_name, fca.board, fca.class_name
         """).fetchall()
+
+        faculty_data = {}
+
+        for row in rows:
+
+            faculty_id = row["faculty_id"]
+
+            if faculty_id not in faculty_data:
+                faculty_data[faculty_id] = {
+                    "faculty_id": faculty_id,
+                    "full_name": row["full_name"],
+                    "qualification": row["qualification"],
+                    "experience": row["experience"],
+                    "institution": row["institution"],
+                    "assignments": []
+                }
+
+            faculty_data[faculty_id]["assignments"].append({
+                "board": row["board"],
+                "class_name": row["class_name"],
+                "subject": row["subject"]
+            })
+
+        faculties = list(faculty_data.values())
 
     finally:
         conn.close()
