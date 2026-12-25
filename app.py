@@ -1288,7 +1288,19 @@ def init_faculty_applications_db():
             c.execute("""
                 ALTER TABLE faculty_applications
                 ADD COLUMN course_suggestion TEXT DEFAULT ''
-            """)    
+            """)   
+
+        
+        # ==========================================
+        # FACULTY WEEKLY SCHEDULE MIGRATION
+        # ==========================================
+
+        if "weekly_schedule" not in existing_columns:
+            c.execute("""
+                ALTER TABLE faculty_applications
+                ADD COLUMN weekly_schedule TEXT DEFAULT '[]'
+            """)
+
         c.execute("""
             CREATE INDEX IF NOT EXISTS
             idx_faculty_application_status
