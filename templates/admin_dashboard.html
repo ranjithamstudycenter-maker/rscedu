@@ -2507,7 +2507,25 @@ document.addEventListener("DOMContentLoaded", () => {
                                         <p><strong>Experience:</strong>
                                             {{ faculty.experience }} years
                                         </p>
-
+                                         <p>
+                                            <strong>Country:</strong>
+                                            {{ faculty.country or "Not provided" }}
+                                        </p>
+                                        
+                                        <p>
+                                            <strong>State:</strong>
+                                            {{ faculty.state or "Not provided" }}
+                                        </p>
+                                        
+                                        <p>
+                                            <strong>City:</strong>
+                                            {{ faculty.city or "Not provided" }}
+                                        </p>
+                                        
+                                        <p>
+                                            <strong>Address:</strong>
+                                            {{ faculty.address or "Not provided" }}
+                                        </p>
                                         <p><strong>Subjects:</strong>
                                             {{ faculty.school_subjects | join(", ") }}
                                         </p>
