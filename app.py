@@ -1268,7 +1268,7 @@ def init_faculty_applications_db():
                 ALTER TABLE faculty_applications
                 ADD COLUMN photo_path TEXT DEFAULT ''
             """)
-                # ==========================================
+        # ==========================================
         # FACULTY AVAILABILITY & COURSE SUGGESTION
         # ==========================================
 
@@ -1289,7 +1289,33 @@ def init_faculty_applications_db():
                 ALTER TABLE faculty_applications
                 ADD COLUMN course_suggestion TEXT DEFAULT ''
             """)   
+        # ==========================================
+        # FACULTY LOCATION DETAILS MIGRATION
+        # ==========================================
 
+        c.execute("PRAGMA table_info(faculty_applications)")
+
+        existing_columns = [
+            row[1] for row in c.fetchall()
+        ]
+
+        if "country" not in existing_columns:
+            c.execute("""
+                ALTER TABLE faculty_applications
+                ADD COLUMN country TEXT DEFAULT ''
+            """)
+
+        if "state" not in existing_columns:
+            c.execute("""
+                ALTER TABLE faculty_applications
+                ADD COLUMN state TEXT DEFAULT ''
+            """)
+
+        if "city" not in existing_columns:
+            c.execute("""
+                ALTER TABLE faculty_applications
+                ADD COLUMN city TEXT DEFAULT ''
+            """)
         
         # ==========================================
         # FACULTY WEEKLY SCHEDULE MIGRATION
@@ -5359,6 +5385,9 @@ def faculty_register():
         experience = request.form.get("experience", "").strip()
         institution = request.form.get("institution", "").strip()
         address = request.form.get("address", "").strip()
+        country = request.form.get("country", "").strip()
+        state = request.form.get("state", "").strip()
+        city = request.form.get("city", "").strip()
         category = request.form.get("category", "").strip()
 
         password = request.form.get("password", "")
@@ -5378,8 +5407,17 @@ def faculty_register():
         # 2. BASIC VALIDATION
         # ---------------------------------
         if not all([
-            full_name, email, phone, dob,
-            qualification, experience, address, category
+            full_name,
+            email,
+            phone,
+            dob,
+            qualification,
+            experience,
+            country,
+            state,
+            city,
+            address,
+            category
         ]):
             return "Please fill all required fields.", 400
 
@@ -5545,32 +5583,69 @@ def faculty_register():
 
         cursor.execute("""
             INSERT INTO faculty_applications (
-                full_name, email, phone, dob,
-                qualification, experience, institution,
-                address, category, boards,
-                school_classes, school_subjects,
-                engineering_subjects, availability_slots,
-                course_suggestion, password_hash,
-                resume_filename, resume_path,
-                photo_filename, photo_path,
+                full_name,
+                email,
+                phone,
+                dob,
+        
+                qualification,
+                experience,
+                institution,
+        
+                address,
+                country,
+                state,
+                city,
+        
+                category,
+                boards,
+                school_classes,
+                school_subjects,
+                engineering_subjects,
+        
+                availability_slots,
+                course_suggestion,
+                password_hash,
+        
+                resume_filename,
+                resume_path,
+                photo_filename,
+                photo_path,
                 status
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (
+                ?, ?, ?, ?,
+                ?, ?, ?,
+                ?, ?, ?, ?,
+                ?, ?, ?, ?, ?,
+                ?, ?, ?,
+                ?, ?, ?, ?, ?
+            )
         """, (
             full_name,
             email,
             phone,
             dob,
+        
             qualification,
             experience_value,
             institution,
+        
             address,
+            country,
+            state,
+            city,
+        
             category,
             json.dumps(boards),
             json.dumps(school_classes),
             json.dumps(school_subjects),
             json.dumps(engineering_subjects),
+        
+            json.dumps(availability_slots),
+            course_suggestion,
             generate_password_hash(password),
+        
             original_filename,
             resume_path,
             photo_filename,
@@ -9727,6 +9802,10 @@ def admin_dashboard():
                 phone,
                 qualification,
                 experience,
+                country,
+                state,
+                city,
+                address,
                 boards,
                 school_classes,
                 school_subjects,
