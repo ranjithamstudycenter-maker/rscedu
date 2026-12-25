@@ -790,7 +790,32 @@ textarea[name="address"] {
         align-items: flex-start;
     }
 }
+/* Country, State and City fields */
+.form-group select,
+.form-group input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #333333;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    box-sizing: border-box;
+}
 
+.form-group select:focus,
+.form-group input[type="text"]:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+.form-group select:disabled {
+    background-color: #f3f4f6;
+    color: #9ca3af;
+    cursor: not-allowed;
+}
     </style>
 </head>
 
@@ -901,7 +926,42 @@ textarea[name="address"] {
                             <label class="field-label">Current Institution</label>
                             <input type="text" name="institution" placeholder="School / College name">
                         </div>
-
+                        <div class="form-group">
+                        <label class="field-label">
+                            Country <span class="required">*</span>
+                        </label>
+                        <select id="country" name="country" required>
+                            <option value="">Select Country</option>
+                            <option value="India">India</option>
+                            <option value="United States">United States</option>
+                            <option value="United Kingdom">United Kingdom</option>
+                            <option value="Australia">Australia</option>
+                            <option value="Canada">Canada</option>
+                            <option value="United Arab Emirates">United Arab Emirates</option>
+                            <option value="Singapore">Singapore</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="field-label">
+                            State <span class="required">*</span>
+                        </label>
+                        <select id="state" name="state" required disabled>
+                            <option value="">Select Country First</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="field-label">
+                            City <span class="required">*</span>
+                        </label>
+                        <input type="text"
+                               id="city"
+                               name="city"
+                               required
+                               placeholder="Enter your city">
+                    </div>
                         <div class="form-group address-field">
                             <label class="field-label">Address <span class="required">*</span></label>
                             <textarea name="address" required placeholder="Enter your residential address"></textarea>
@@ -1847,7 +1907,149 @@ addScheduleBtn.addEventListener("click", () => {
 
     addScheduleCard();
 });
+// ==========================================
+// COUNTRY - STATE DEPENDENT DROPDOWN
+// ==========================================
 
+const countrySelect = document.getElementById("country");
+const stateSelect = document.getElementById("state");
+
+const countryStates = {
+    "India": [
+        "Andhra Pradesh",
+        "Arunachal Pradesh",
+        "Assam",
+        "Bihar",
+        "Chhattisgarh",
+        "Goa",
+        "Gujarat",
+        "Haryana",
+        "Himachal Pradesh",
+        "Jharkhand",
+        "Karnataka",
+        "Kerala",
+        "Madhya Pradesh",
+        "Maharashtra",
+        "Manipur",
+        "Meghalaya",
+        "Mizoram",
+        "Nagaland",
+        "Odisha",
+        "Punjab",
+        "Rajasthan",
+        "Sikkim",
+        "Tamil Nadu",
+        "Telangana",
+        "Tripura",
+        "Uttar Pradesh",
+        "Uttarakhand",
+        "West Bengal",
+        "Delhi",
+        "Jammu and Kashmir",
+        "Ladakh",
+        "Puducherry"
+    ],
+
+    "United States": [
+        "California", "Texas", "Florida", "New York",
+        "Alaska", "Arizona", "Colorado", "Georgia",
+        "Hawaii", "Illinois", "Michigan", "New Jersey",
+        "Ohio", "Pennsylvania", "Washington", "Other State"
+    ],
+
+    "United Kingdom": [
+        "England",
+        "Scotland",
+        "Wales",
+        "Northern Ireland"
+    ],
+
+    "Australia": [
+        "New South Wales",
+        "Queensland",
+        "South Australia",
+        "Tasmania",
+        "Victoria",
+        "Western Australia",
+        "Australian Capital Territory",
+        "Northern Territory"
+    ],
+
+    "Canada": [
+        "Alberta",
+        "British Columbia",
+        "Manitoba",
+        "New Brunswick",
+        "Newfoundland and Labrador",
+        "Nova Scotia",
+        "Ontario",
+        "Quebec",
+        "Saskatchewan"
+    ],
+
+    "United Arab Emirates": [
+        "Abu Dhabi",
+        "Dubai",
+        "Sharjah",
+        "Ajman",
+        "Umm Al Quwain",
+        "Ras Al Khaimah",
+        "Fujairah"
+    ],
+
+    "Singapore": [
+        "Central Region",
+        "East Region",
+        "North Region",
+        "North-East Region",
+        "West Region"
+    ]
+};
+
+countrySelect.addEventListener("change", function () {
+
+    const selectedCountry = this.value;
+
+    stateSelect.innerHTML = "";
+
+    if (!selectedCountry) {
+        stateSelect.innerHTML =
+            '<option value="">Select Country First</option>';
+
+        stateSelect.disabled = true;
+        return;
+    }
+
+    stateSelect.disabled = false;
+
+    const states = countryStates[selectedCountry];
+
+    if (states) {
+
+        stateSelect.innerHTML =
+            '<option value="">Select State</option>';
+
+        states.forEach(function (state) {
+
+            const option = document.createElement("option");
+
+            option.value = state;
+            option.textContent = state;
+
+            stateSelect.appendChild(option);
+
+        });
+
+    } else {
+
+        stateSelect.innerHTML =
+            '<option value="">Enter State in City/Address</option>';
+
+        stateSelect.disabled = true;
+
+    }
+
+});
 </script>
 </body>
 </html>
