@@ -674,6 +674,123 @@ textarea[name="address"] {
         min-height: 78px;
     }
 }
+  
+/* =====================================
+   WEEKLY FACULTY SCHEDULE BUILDER
+===================================== */
+
+.schedule-card {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #dce5f1;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.schedule-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.schedule-card-header h3 {
+    margin: 0;
+    color: #1e40af;
+    font-size: 14px;
+}
+
+.schedule-field {
+    margin-bottom: 14px;
+}
+
+.schedule-field label {
+    display: block;
+    margin-bottom: 7px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.schedule-field select {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    color: #172554;
+    font: inherit;
+    font-size: 13px;
+}
+
+.schedule-days,
+.schedule-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.schedule-days .choice,
+.schedule-times .choice {
+    min-height: 36px;
+    padding: 8px 10px;
+    font-size: 11px;
+}
+
+.schedule-times {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid #e0e9f5;
+    border-radius: 10px;
+    background: #f8fbff;
+}
+
+.schedule-times .choice.unavailable {
+    opacity: 0.45;
+    background: #e2e8f0;
+    cursor: not-allowed;
+    text-decoration: line-through;
+}
+
+.schedule-times input:disabled {
+    cursor: not-allowed;
+}
+
+.schedule-warning {
+    display: none;
+    margin-top: 10px;
+    color: #b91c1c;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.schedule-remove-btn {
+    padding: 7px 11px;
+    border: 1px solid #fecaca;
+    border-radius: 7px;
+    color: #b91c1c;
+    background: #fff1f2;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.schedule-remove-btn:hover {
+    background: #ffe4e6;
+}
+
+@media (max-width: 680px) {
+    .schedule-card {
+        padding: 12px;
+    }
+
+    .schedule-card-header {
+        align-items: flex-start;
+    }
+}
+
     </style>
 </head>
 
@@ -892,30 +1009,47 @@ textarea[name="address"] {
                         </div>
                     </div>
                 </section>
-                                <!-- FACULTY AVAILABILITY -->
-                <section class="section">
+
+                <!-- FACULTY WEEKLY SCHEDULE BUILDER -->
+                <section class="section" id="facultyScheduleSection">
                 
                     <div class="section-heading">
-                        <span class="section-number">03</span>
+                        <span class="section-number">05</span>
                         <div>
-                            <h2>Preferred Teaching Availability</h2>
-                            <p>Select your preferred teaching time slots.</p>
+                            <h2>Weekly Teaching Schedule</h2>
+                            <p>Create an individual weekly schedule for each class and subject.</p>
                         </div>
                     </div>
                 
                     <div class="subject-panel">
                 
                         <p class="hint">
+                            Add each Class + Subject combination separately.
+                            You can assign different days and time slots to each schedule.
                             Each teaching session is 75 minutes.
-                            You may select multiple preferred time slots.
                         </p>
                 
-                        <div id="availabilitySlots" class="choice-box">
-                        </div>
+                        <div id="scheduleBuilder"></div>
+                
+                        <button type="button"
+                                id="addScheduleBtn"
+                                class="submit-btn"
+                                style="width:auto; min-height:42px; margin-top:15px; padding:10px 18px;">
+                            + Add Class / Subject Schedule
+                        </button>
+                
+                        <div id="scheduleError"
+                             class="file-error"
+                             role="alert"></div>
+                
+                        <input type="hidden"
+                               name="weekly_schedule"
+                               id="weeklyScheduleData">
                 
                     </div>
                 
                 </section>
+
                 <!-- FACULTY COURSE SUGGESTION -->
                 <section class="section">
                     <div class="section-heading">
@@ -1188,59 +1322,531 @@ photoInput.addEventListener("change", function () {
             return;
         }
 
+// =====================================
+// WEEKLY SCHEDULE VALIDATION
+// =====================================
+
+const scheduleCards = Array.from(
+    document.querySelectorAll(".schedule-card")
+);
+
+if (scheduleCards.length === 0) {
+    alert("Please add at least one Class / Subject Schedule.");
+    addScheduleBtn.focus();
+    return;
+}
+
+const scheduleCombinations = new Set();
+
+for (const card of scheduleCards) {
+
+    const category = card.querySelector(".schedule-category").value;
+    const classValue = card.querySelector(".schedule-class").value;
+    const subjectValue = card.querySelector(".schedule-subject").value;
+
+    if (!category) {
+        alert("Please select the teaching category in every schedule.");
+        card.querySelector(".schedule-category").focus();
+        return;
+    }
+
+    if (category === "School" && !classValue) {
+        alert("Please select a class in every School schedule.");
+        card.querySelector(".schedule-class").focus();
+        return;
+    }
+
+    if (!subjectValue) {
+        alert("Please select a subject in every schedule.");
+        card.querySelector(".schedule-subject").focus();
+        return;
+    }
+
+    const combinationKey =
+        category + "|" + classValue + "|" + subjectValue;
+
+    if (scheduleCombinations.has(combinationKey)) {
+        alert(
+            "This Class + Subject combination is already added. " +
+            "Please use the existing schedule."
+        );
+        return;
+    }
+
+    scheduleCombinations.add(combinationKey);
+
+    const selectedDays = card.querySelectorAll(
+        ".schedule-day:checked"
+    );
+
+    if (selectedDays.length === 0) {
+        alert("Please select at least one teaching day.");
+        return;
+    }
+
+    const selectedSlots = card.querySelectorAll(
+        'input[data-slot]:checked'
+    );
+
+    if (selectedSlots.length === 0) {
+        alert("Please select at least one time slot for every schedule.");
+        return;
+    }
+}
+
+// Update hidden JSON field before form submission.
+updateWeeklyScheduleData();
+
+// =====================================
+// END WEEKLY SCHEDULE VALIDATION
+// =====================================
+
         this.submit();
     });
-const availabilityContainer = document.getElementById("availabilitySlots");
-function generateAvailabilitySlots() {
 
-    const start = 5 * 60;
-    const end = 21 * 60;
-    const duration = 75;
+// =====================================
+// WEEKLY FACULTY SCHEDULE BUILDER
+// =====================================
 
-    for (
-        let time = start;
-        time + duration <= end;
-        time += duration
-    ) {
-        // Exclude 1:45 PM – 3:00 PM slot
-        if (time === (13 * 60 + 45)) {
-            continue;
+const scheduleBuilder = document.getElementById("scheduleBuilder");
+const addScheduleBtn = document.getElementById("addScheduleBtn");
+const weeklyScheduleData = document.getElementById("weeklyScheduleData");
+const scheduleError = document.getElementById("scheduleError");
+
+const weekDays = [
+    "Monday", "Tuesday", "Wednesday",
+    "Thursday", "Friday", "Saturday", "Sunday"
+];
+
+// Generate the existing 75-minute time slots.
+// Keep the existing 1:45 PM - 3:00 PM exclusion.
+const availableTimeSlots = [];
+
+function formatScheduleTime(minutes) {
+    const hour = Math.floor(minutes / 60);
+    const minute = minutes % 60;
+    const suffix = hour >= 12 ? "PM" : "AM";
+    const displayHour = hour % 12 || 12;
+
+    return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
+}
+
+for (let time = 5 * 60; time + 75 <= 21 * 60; time += 75) {
+
+    if (time === (13 * 60 + 45)) {
+        continue;
+    }
+
+    availableTimeSlots.push({
+        value: `${String(Math.floor(time / 60)).padStart(2, "0")}:${String(time % 60).padStart(2, "0")}`,
+        label: `${formatScheduleTime(time)} – ${formatScheduleTime(time + 75)}`
+    });
+}
+
+let scheduleCounter = 0;
+
+
+// Get selected classes and subjects from the existing form.
+function getCheckedValues(name) {
+    return Array.from(
+        document.querySelectorAll(`input[name="${name}"]:checked`)
+    ).map(input => input.value);
+}
+
+
+// Check whether a day/time is already selected in another schedule.
+function isSlotUsed(day, time, currentCard) {
+
+    const cards = scheduleBuilder.querySelectorAll(".schedule-card");
+
+    for (const card of cards) {
+
+        if (card === currentCard) continue;
+
+        const selected = card.querySelectorAll(
+            'input[data-slot]:checked'
+        );
+
+        for (const checkbox of selected) {
+
+            if (
+                checkbox.dataset.day === day &&
+                checkbox.dataset.time === time
+            ) {
+                return true;
+            }
         }
-        const finish = time + duration;
+    }
 
-        function formatTime(minutes) {
-            const hour = Math.floor(minutes / 60);
-            const minute = minutes % 60;
-            const suffix = hour >= 12 ? "PM" : "AM";
-            const displayHour = hour % 12 || 12;
+    return false;
+}
 
-            return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
+
+// Collect schedule data and update the hidden field.
+function updateWeeklyScheduleData() {
+
+    const schedules = [];
+
+    scheduleBuilder.querySelectorAll(".schedule-card").forEach(card => {
+
+        const category = card.querySelector(".schedule-category").value;
+        const classValue = card.querySelector(".schedule-class").value;
+        const subjectValue = card.querySelector(".schedule-subject").value;
+
+        const days = {};
+
+        card.querySelectorAll(".schedule-day:checked").forEach(dayInput => {
+
+            const day = dayInput.value;
+
+            const selectedTimes = Array.from(
+                card.querySelectorAll(
+                    `input[data-slot][data-day="${day}"]:checked`
+                )
+            ).map(input => input.dataset.time);
+
+            if (selectedTimes.length > 0) {
+                days[day] = selectedTimes;
+            }
+        });
+
+        if (subjectValue && Object.keys(days).length > 0) {
+
+            schedules.push({
+                category: category,
+                class: category === "School" ? classValue : "",
+                subject: subjectValue,
+                days: days
+            });
         }
+    });
 
-        const startTime = formatTime(time);
-        const endTime = formatTime(finish);
+    weeklyScheduleData.value = JSON.stringify(schedules);
+}
 
-        const value =
-            `${String(Math.floor(time / 60)).padStart(2, "0")}:${String(time % 60).padStart(2, "0")}`;
+
+// Refresh availability of slots across all schedule cards.
+function refreshScheduleLocks() {
+
+    const cards = scheduleBuilder.querySelectorAll(".schedule-card");
+
+    cards.forEach(card => {
+
+        card.querySelectorAll("input[data-slot]").forEach(checkbox => {
+
+            const used = isSlotUsed(
+                checkbox.dataset.day,
+                checkbox.dataset.time,
+                card
+            );
+
+            checkbox.disabled = used;
+
+            checkbox.closest(".choice").classList.toggle(
+                "unavailable",
+                used
+            );
+        });
+    });
+
+    updateWeeklyScheduleData();
+}
+
+
+// Create one schedule card.
+function addScheduleCard() {
+
+    scheduleCounter++;
+
+    const card = document.createElement("div");
+    card.className = "schedule-card";
+
+    card.innerHTML = `
+        <div class="schedule-card-header">
+            <h3>Schedule ${scheduleCounter}</h3>
+            <button type="button" class="schedule-remove-btn">
+                Remove
+            </button>
+        </div>
+
+        <div class="schedule-field">
+            <label>Teaching Category</label>
+            <select class="schedule-category">
+                <option value="">Select Category</option>
+            </select>
+        </div>
+
+        <div class="schedule-field schedule-class-field">
+            <label>Class</label>
+            <select class="schedule-class">
+                <option value="">Select Class</option>
+            </select>
+        </div>
+
+        <div class="schedule-field">
+            <label>Subject</label>
+            <select class="schedule-subject">
+                <option value="">Select Subject</option>
+            </select>
+        </div>
+
+        <div class="schedule-field">
+            <label>Available Days</label>
+
+            <div class="schedule-days">
+                <label class="choice">
+                    <input type="checkbox" class="day-preset" value="weekdays">
+                    Weekdays
+                </label>
+
+                <label class="choice">
+                    <input type="checkbox" class="day-preset" value="weekend">
+                    Weekend
+                </label>
+
+                <label class="choice">
+                    <input type="checkbox" class="day-preset" value="all">
+                    All Days
+                </label>
+            </div>
+
+            <div class="schedule-days individual-days"
+                 style="margin-top:10px;"></div>
+        </div>
+
+        <div class="schedule-field">
+            <label>Preferred Time Slots (75 minutes each)</label>
+            <div class="schedule-time-groups"></div>
+        </div>
+
+        <p class="schedule-warning"></p>
+    `;
+
+    scheduleBuilder.appendChild(card);
+
+    const categorySelect = card.querySelector(".schedule-category");
+    const classSelect = card.querySelector(".schedule-class");
+    const subjectSelect = card.querySelector(".schedule-subject");
+    const classField = card.querySelector(".schedule-class-field");
+    const individualDays = card.querySelector(".individual-days");
+
+    const selectedCategory =
+        document.querySelector('input[name="category"]:checked')?.value;
+
+    if (selectedCategory === "School" || selectedCategory === "Both") {
+        categorySelect.add(new Option("School", "School"));
+    }
+
+    if (selectedCategory === "Engineering" || selectedCategory === "Both") {
+        categorySelect.add(new Option("Engineering", "Engineering"));
+    }
+
+    // Add individual weekday checkboxes.
+    weekDays.forEach(day => {
 
         const label = document.createElement("label");
         label.className = "choice";
 
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
-        checkbox.name = "availability_slots";
-        checkbox.value = value;
+        checkbox.className = "schedule-day";
+        checkbox.value = day;
 
         label.appendChild(checkbox);
-        label.appendChild(
-            document.createTextNode(`${startTime} – ${endTime}`)
-        );
+        label.appendChild(document.createTextNode(day));
 
-        availabilityContainer.appendChild(label);
+        individualDays.appendChild(label);
+    });
+
+
+    // Update class and subject dropdowns based on category.
+    function updateScheduleOptions() {
+
+        const category = categorySelect.value;
+
+        classSelect.innerHTML = '<option value="">Select Class</option>';
+        subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+
+        if (category === "School") {
+
+            classField.style.display = "block";
+
+            getCheckedValues("school_classes").forEach(value => {
+                classSelect.add(new Option(`Class ${value}`, value));
+            });
+
+            getCheckedValues("school_subjects").forEach(value => {
+                subjectSelect.add(new Option(value, value));
+            });
+
+        } else if (category === "Engineering") {
+
+            classField.style.display = "none";
+
+            getCheckedValues("engineering_subjects").forEach(value => {
+                subjectSelect.add(new Option(value, value));
+            });
+
+        } else {
+
+            classField.style.display = "none";
+        }
+
+        updateWeeklyScheduleData();
     }
+
+    categorySelect.addEventListener("change", updateScheduleOptions);
+    classSelect.addEventListener("change", updateWeeklyScheduleData);
+    subjectSelect.addEventListener("change", updateWeeklyScheduleData);
+
+
+    // Day preset selection.
+    card.querySelectorAll(".day-preset").forEach(preset => {
+
+        preset.addEventListener("change", function () {
+
+            const selectedPreset = this.value;
+
+            let selectedDays = [];
+
+            if (this.checked) {
+
+                if (selectedPreset === "weekdays") {
+                    selectedDays = weekDays.slice(0, 5);
+                } else if (selectedPreset === "weekend") {
+                    selectedDays = weekDays.slice(5);
+                } else if (selectedPreset === "all") {
+                    selectedDays = [...weekDays];
+                }
+
+                card.querySelectorAll(".day-preset").forEach(other => {
+                    if (other !== this) other.checked = false;
+                });
+
+                card.querySelectorAll(".schedule-day").forEach(dayInput => {
+                    dayInput.checked = selectedDays.includes(dayInput.value);
+                });
+
+            } else {
+
+                card.querySelectorAll(".schedule-day").forEach(dayInput => {
+                    dayInput.checked = false;
+                });
+            }
+
+            renderDayTimeSlots(card);
+        });
+    });
+
+
+    // Individual day selection.
+    card.querySelectorAll(".schedule-day").forEach(dayInput => {
+
+        dayInput.addEventListener("change", function () {
+
+            card.querySelectorAll(".day-preset").forEach(preset => {
+                preset.checked = false;
+            });
+
+            renderDayTimeSlots(card);
+        });
+    });
+
+
+    // Remove schedule.
+    card.querySelector(".schedule-remove-btn").addEventListener("click", () => {
+
+        card.remove();
+        refreshScheduleLocks();
+    });
+
+    updateScheduleOptions();
+    renderDayTimeSlots(card);
 }
 
-generateAvailabilitySlots();
+
+// Display existing time slots separately for each selected day.
+function renderDayTimeSlots(card) {
+
+    const container = card.querySelector(".schedule-time-groups");
+    container.innerHTML = "";
+
+    const selectedDays = Array.from(
+        card.querySelectorAll(".schedule-day:checked")
+    ).map(input => input.value);
+
+    selectedDays.forEach(day => {
+
+        const dayGroup = document.createElement("div");
+        dayGroup.style.marginBottom = "14px";
+
+        const heading = document.createElement("h4");
+        heading.textContent = day;
+        heading.style.cssText =
+            "margin:0 0 8px;color:#1e40af;font-size:12px;";
+
+        const slotsBox = document.createElement("div");
+        slotsBox.className = "schedule-times";
+
+        availableTimeSlots.forEach(slot => {
+
+            const label = document.createElement("label");
+            label.className = "choice";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.dataset.slot = "true";
+            checkbox.dataset.day = day;
+            checkbox.dataset.time = slot.value;
+
+            checkbox.addEventListener("change", () => {
+
+                const warning = card.querySelector(".schedule-warning");
+
+                if (isSlotUsed(day, slot.value, card)) {
+
+                    checkbox.checked = false;
+                    warning.textContent =
+                        "Already selected for another class. Please select a different time slot.";
+                    warning.style.display = "block";
+
+                } else {
+
+                    warning.style.display = "none";
+                }
+
+                refreshScheduleLocks();
+            });
+
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(slot.label));
+
+            slotsBox.appendChild(label);
+        });
+
+        dayGroup.appendChild(heading);
+        dayGroup.appendChild(slotsBox);
+        container.appendChild(dayGroup);
+    });
+
+    refreshScheduleLocks();
+}
+
+
+// Add schedule button.
+addScheduleBtn.addEventListener("click", () => {
+
+    const category = document.querySelector(
+        'input[name="category"]:checked'
+    );
+
+    if (!category) {
+        alert("Please select your teaching category first.");
+        return;
+    }
+
+    addScheduleCard();
+});
 
 </script>
 </body>
