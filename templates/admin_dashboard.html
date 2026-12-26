@@ -2458,7 +2458,7 @@ document.addEventListener("DOMContentLoaded", () => {
             {% set ns = namespace(has_items=false) %}
 
             {% for faculty in faculty_applications %}
-                {% if board in faculty.boards and class_no in faculty.school_classes %}
+                {% if board in faculty.boards and (board ~ '|' ~ class_no) in faculty.school_classes %}
                     {% set ns.has_items = true %}
                 {% endif %}
             {% endfor %}
@@ -2475,7 +2475,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         {% for faculty in faculty_applications %}
 
-                            {% if board in faculty.boards and class_no in faculty.school_classes %}
+                            {% if board in faculty.boards and (board ~ '|' ~ class_no) in faculty.school_classes %}
 
                                 <div class="faculty-app-card">
 
