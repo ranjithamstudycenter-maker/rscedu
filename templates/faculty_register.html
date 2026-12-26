@@ -1724,6 +1724,10 @@ for (const card of scheduleCards) {
 
 // Update hidden JSON field before form submission.
 updateWeeklyScheduleData();
+// Submit the validated faculty registration form
+e.target.submit();
+
+}); // Close facultyForm submit event listener
 
 // =====================================
 // END WEEKLY SCHEDULE VALIDATION
@@ -1915,6 +1919,7 @@ function refreshScheduleLocks() {
     });
 
     updateWeeklyScheduleData();
+    
 }
 
 
