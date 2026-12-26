@@ -6590,7 +6590,11 @@ def delete_faculty_application(application_id):
             (application["resume_path"], FACULTY_RESUME_FOLDER),
             (application["photo_path"], FACULTY_PHOTO_FOLDER)
         ]
-
+        # Remove all class assignments of this faculty
+        cursor.execute("""
+            DELETE FROM faculty_class_assignments
+            WHERE faculty_id = ?
+        """, (application["faculty_id"],))
         # Delete only faculty application and its credentials
         cursor.execute("""
             DELETE FROM faculty_applications
