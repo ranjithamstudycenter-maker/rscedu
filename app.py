@@ -15704,7 +15704,7 @@ def public_faculty_list():
                 fa.qualification,
                 fa.experience,
                 fa.institution,
-                fa.school_subjects,  # ADD THIS LINE
+                fa.school_subjects,  
                 fca.board,
                 fca.class_name,
                 fca.subject
