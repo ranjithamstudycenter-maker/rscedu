@@ -987,65 +987,83 @@ textarea[name="address"] {
                     </div>
                 </section>
                 
-                <!-- 3. SCHOOL DETAILS -->
+                <!-- 3. SCHOOL TEACHING DETAILS -->
                 <section id="schoolSection" class="section" style="display:none;">
+                
                     <div class="section-heading">
                         <span class="section-number">03</span>
                         <div>
                             <h2>School Teaching Details</h2>
-                            <p>Choose your preferred board, classes and subjects.</p>
+                            <p>Select your preferred boards, classes and subjects.</p>
                         </div>
                     </div>
-
+                
                     <div class="subject-panel">
+                
+                        <!-- BOARD SELECTION -->
                         <div class="form-group">
-                            <label class="field-label">Preferred Board(s) <span class="required">*</span></label>
-                            
-                            <div class="choice-box">
+                            <label class="field-label">
+                                Select Board(s) <span class="required">*</span>
+                            </label>
+                
+                            <div class="choice-box" id="boardSelection">
+                
                                 <label class="choice">
-                                    <input type="checkbox" name="boards" value="CBSE"> CBSE
+                                    <input type="checkbox" name="boards" value="CBSE">
+                                    CBSE
                                 </label>
-                            
+                
                                 <label class="choice">
-                                    <input type="checkbox" name="boards" value="Matric"> Matric
+                                    <input type="checkbox" name="boards" value="Matric">
+                                    Matric
                                 </label>
-                            
+                
                                 <label class="choice">
-                                    <input type="checkbox" name="boards" value="ICSE"> ICSE
+                                    <input type="checkbox" name="boards" value="ICSE">
+                                    ICSE
                                 </label>
-                            
+                
                                 <label class="choice">
-                                    <input type="checkbox" name="boards" value="IGCSE"> IGCSE
+                                    <input type="checkbox" name="boards" value="IGCSE">
+                                    IGCSE
                                 </label>
-                            </div>
-
-                        </div>
-
-                        <div class="form-group">
-                            <label class="field-label">Preferred Class(es) <span class="required">*</span></label>
-                            <div class="choice-box">
-                                <label class="choice"><input type="checkbox" name="school_classes" value="6"> Class 6</label>
-                                <label class="choice"><input type="checkbox" name="school_classes" value="7"> Class 7</label>
-                                <label class="choice"><input type="checkbox" name="school_classes" value="8"> Class 8</label>
-                                <label class="choice"><input type="checkbox" name="school_classes" value="9"> Class 9</label>
-                                <label class="choice"><input type="checkbox" name="school_classes" value="10"> Class 10</label>
-                                <label class="choice"><input type="checkbox" name="school_classes" value="11"> Class 11</label>
-                                <label class="choice"><input type="checkbox" name="school_classes" value="12"> Class 12</label>
+                
                             </div>
                         </div>
-
-                        <div class="form-group">
-                            <label class="field-label">Preferred School Subject(s) <span class="required">*</span></label>
-                            <div class="choice-box">
-                                <label class="choice"><input type="checkbox" name="school_subjects" value="Mathematics"> Mathematics</label>
-                                <label class="choice"><input type="checkbox" name="school_subjects" value="Physics"> Physics</label>
-                                <label class="choice"><input type="checkbox" name="school_subjects" value="Chemistry"> Chemistry</label>
-                                <label class="choice"><input type="checkbox" name="school_subjects" value="Biology"> Biology</label>
-                                <label class="choice"><input type="checkbox" name="school_subjects" value="Computer Science"> Computer Science</label>
+                
+                        <!-- DYNAMIC CLASS SELECTION -->
+                        <div id="classSelectionSection"
+                             class="form-group"
+                             style="display:none; margin-top:20px;">
+                
+                            <label class="field-label">
+                                Select Class(es) <span class="required">*</span>
+                            </label>
+                
+                            <div id="classSelectionContainer"
+                                 class="choice-box">
                             </div>
+                
                         </div>
+                
+                        <!-- DYNAMIC SUBJECT SELECTION -->
+                        <div id="subjectSelectionSection"
+                             class="form-group"
+                             style="display:none; margin-top:20px;">
+                
+                            <label class="field-label">
+                                Select Subject(s) <span class="required">*</span>
+                            </label>
+                
+                            <div id="subjectSelectionContainer">
+                            </div>
+                
+                        </div>
+                
                     </div>
+                
                 </section>
+
 
                 <!-- 4. ENGINEERING DETAILS -->
                 <section id="engineeringSection" class="section" style="display:none;">
@@ -1082,30 +1100,23 @@ textarea[name="address"] {
                     </div>
                 
                     <div class="subject-panel">
-                
+                    
                         <p class="hint">
-                            Add each Class + Subject combination separately.
-                            You can assign different days and time slots to each schedule.
-                            Each teaching session is 75 minutes.
+                            Individual schedules will be generated automatically
+                            for every selected Board + Class + Subject combination.
+                            Select your preferred teaching days and 75-minute time slots.
                         </p>
-                
+                    
                         <div id="scheduleBuilder"></div>
-                
-                        <button type="button"
-                                id="addScheduleBtn"
-                                class="submit-btn"
-                                style="width:auto; min-height:42px; margin-top:15px; padding:10px 18px;">
-                            + Add Class / Subject Schedule
-                        </button>
-                
+                    
                         <div id="scheduleError"
                              class="file-error"
                              role="alert"></div>
-                
+                    
                         <input type="hidden"
                                name="weekly_schedule"
                                id="weeklyScheduleData">
-                
+                    
                     </div>
                 
                 </section>
@@ -1236,6 +1247,279 @@ textarea[name="address"] {
         document.getElementById("engineeringSection").style.display =
             (category === "Engineering" || category === "Both") ? "block" : "none";
     }
+    
+// ==========================================
+// DYNAMIC BOARD-WISE CLASS SELECTION
+// ==========================================
+
+const boardSelection = document.getElementById("boardSelection");
+
+const classSelectionSection =
+    document.getElementById("classSelectionSection");
+
+const classSelectionContainer =
+    document.getElementById("classSelectionContainer");
+
+const subjectSelectionSection =
+    document.getElementById("subjectSelectionSection");
+
+// Available classes
+const availableClasses = [
+    "6", "7", "8", "9", "10", "11", "12"
+];
+
+// When board selection changes
+boardSelection.addEventListener("change", function () {
+
+    renderBoardClasses();
+
+});
+
+function renderBoardClasses() {
+
+    // Preserve previously selected board + class combinations
+    const previouslySelectedClasses = new Set(
+        Array.from(
+            document.querySelectorAll(
+                'input[name="board_classes"]:checked'
+            )
+        ).map(input => input.value)
+    );
+
+    const selectedBoards = Array.from(
+        document.querySelectorAll(
+            'input[name="boards"]:checked'
+        )
+    ).map(input => input.value);
+
+    classSelectionContainer.innerHTML = "";
+
+    if (selectedBoards.length === 0) {
+        classSelectionSection.style.display = "none";
+        subjectSelectionSection.style.display = "none";
+        return;
+    }
+
+    classSelectionSection.style.display = "block";
+
+    selectedBoards.forEach(board => {
+
+        const boardPanel = document.createElement("div");
+        boardPanel.className = "subject-panel";
+
+        boardPanel.innerHTML = `
+            <h3>${board} — Select Classes</h3>
+            <div class="choice-box"></div>
+        `;
+
+        const choiceBox = boardPanel.querySelector(".choice-box");
+
+        availableClasses.forEach(classValue => {
+
+            const label = document.createElement("label");
+            label.className = "choice";
+
+            const checkbox = document.createElement("input");
+
+            checkbox.type = "checkbox";
+            checkbox.name = "board_classes";
+            checkbox.value = `${board}|${classValue}`;
+
+            checkbox.dataset.board = board;
+            checkbox.dataset.class = classValue;
+
+            // Restore previous class selection
+            checkbox.checked = previouslySelectedClasses.has(
+                checkbox.value
+            );
+
+            checkbox.addEventListener("change", function () {
+                refreshBoardClassSelection();
+            });
+
+            label.appendChild(checkbox);
+            label.appendChild(
+                document.createTextNode(`Class ${classValue}`)
+            );
+
+            choiceBox.appendChild(label);
+        });
+
+        classSelectionContainer.appendChild(boardPanel);
+    });
+
+    renderBoardSubjects();
+}
+
+// ==========================================
+// BOARD + CLASS WISE SUBJECT CONFIGURATION
+// ==========================================
+
+const boardSubjectData = {
+
+    CBSE: {
+        "6": ["Mathematics", "Science"],
+        "7": ["Mathematics", "Science"],
+        "8": ["Mathematics", "Science"],
+        "9": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "10": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "11": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "12": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"]
+    },
+
+    Matric: {
+        "6": ["Mathematics", "Science"],
+        "7": ["Mathematics", "Science"],
+        "8": ["Mathematics", "Science"],
+        "9": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "10": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "11": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "12": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"]
+    },
+
+    ICSE: {
+        "6": ["Mathematics", "Science"],
+        "7": ["Mathematics", "Science"],
+        "8": ["Mathematics", "Science"],
+        "9": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "10": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "11": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "12": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"]
+    },
+
+    IGCSE: {
+        "6": ["Mathematics", "Science"],
+        "7": ["Mathematics", "Science"],
+        "8": ["Mathematics", "Science"],
+        "9": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "10": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "11": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"],
+        "12": ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"]
+    }
+
+};
+
+
+// ==========================================
+// RENDER SUBJECTS FOR SELECTED BOARD + CLASS
+// ==========================================
+
+
+function renderBoardSubjects() {
+
+    // Preserve previously selected subjects
+    const previouslySelectedSubjects = new Set(
+        Array.from(
+            document.querySelectorAll(
+                'input[name="board_class_subjects"]:checked'
+            )
+        ).map(input => input.value)
+    );
+
+    subjectSelectionContainer.innerHTML = "";
+
+    const selectedClasses = document.querySelectorAll(
+        'input[name="board_classes"]:checked'
+    );
+
+    if (selectedClasses.length === 0) {
+
+        subjectSelectionSection.style.display = "none";
+        return;
+    }
+
+    subjectSelectionSection.style.display = "block";
+
+    selectedClasses.forEach(classInput => {
+
+        const board = classInput.dataset.board;
+        const classValue = classInput.dataset.class;
+
+        const subjects =
+            boardSubjectData[board]?.[classValue] || [];
+
+        const panel = document.createElement("div");
+        panel.className = "subject-panel";
+
+        panel.innerHTML = `
+            <h3>${board} — Class ${classValue}</h3>
+            <div class="choice-box"></div>
+        `;
+
+        const choiceBox = panel.querySelector(".choice-box");
+
+        subjects.forEach(subject => {
+
+            const label = document.createElement("label");
+            label.className = "choice";
+
+            const checkbox = document.createElement("input");
+
+            checkbox.type = "checkbox";
+            checkbox.name = "board_class_subjects";
+            checkbox.value = `${board}|${classValue}|${subject}`;
+
+            checkbox.dataset.board = board;
+            checkbox.dataset.class = classValue;
+            checkbox.dataset.subject = subject;
+
+            // Restore previous subject selection
+            checkbox.checked = previouslySelectedSubjects.has(
+                checkbox.value
+            );
+
+            label.appendChild(checkbox);
+            label.appendChild(
+                document.createTextNode(subject)
+            );
+
+            choiceBox.appendChild(label);
+
+        });
+
+        subjectSelectionContainer.appendChild(panel);
+
+    });
+}
+
+
+// ==========================================
+// CLEAR SUBJECTS WHEN BOARD / CLASS CHANGES
+// ==========================================
+
+function clearUnselectedBoardClasses() {
+
+    const selectedClassKeys = new Set(
+        Array.from(
+            document.querySelectorAll(
+                'input[name="board_classes"]:checked'
+            )
+        ).map(input => input.value)
+    );
+
+    document.querySelectorAll(
+        'input[name="board_class_subjects"]'
+    ).forEach(subjectInput => {
+
+        const classKey =
+            `${subjectInput.dataset.board}|${subjectInput.dataset.class}`;
+
+        if (!selectedClassKeys.has(classKey)) {
+            subjectInput.checked = false;
+        }
+
+    });
+
+}
+
+// Update subject selection after every class change
+function refreshBoardClassSelection() {
+
+    clearUnselectedBoardClasses();
+
+    renderBoardSubjects();
+
+}
 
     const resumeInput = document.getElementById("resume");
     const fileSelected = document.getElementById("fileSelected");
@@ -1359,8 +1643,9 @@ photoInput.addEventListener("change", function () {
 
         if ((category.value === "School" || category.value === "Both") &&
             (document.querySelectorAll('input[name="boards"]:checked').length === 0 ||
-             document.querySelectorAll('input[name="school_classes"]:checked').length === 0 ||
-             document.querySelectorAll('input[name="school_subjects"]:checked').length === 0)) {
+             document.querySelectorAll('input[name="board_classes"]:checked').length === 0 ||
+             document.querySelectorAll('input[name="board_class_subjects"]:checked').length === 0)) {
+        
             alert("Please select at least one school board, class and subject.");
             return;
         }
@@ -1382,6 +1667,7 @@ photoInput.addEventListener("change", function () {
             return;
         }
 
+
 // =====================================
 // WEEKLY SCHEDULE VALIDATION
 // =====================================
@@ -1391,56 +1677,35 @@ const scheduleCards = Array.from(
 );
 
 if (scheduleCards.length === 0) {
-    alert("Please add at least one Class / Subject Schedule.");
-    addScheduleBtn.focus();
+    alert("Please select at least one subject to generate a schedule.");
     return;
 }
 
-const scheduleCombinations = new Set();
-
 for (const card of scheduleCards) {
 
-    const category = card.querySelector(".schedule-category").value;
-    const classValue = card.querySelector(".schedule-class").value;
-    const subjectValue = card.querySelector(".schedule-subject").value;
+    const category = card.dataset.category;
+    const board = card.dataset.board || "";
+    const classValue = card.dataset.class || "";
+    const subject = card.dataset.subject;
 
-    if (!category) {
-        alert("Please select the teaching category in every schedule.");
-        card.querySelector(".schedule-category").focus();
+    if (!category || !subject) {
+        alert("Invalid schedule details. Please check your subject selections.");
         return;
     }
 
-    if (category === "School" && !classValue) {
-        alert("Please select a class in every School schedule.");
-        card.querySelector(".schedule-class").focus();
+    if (category === "School" && (!board || !classValue)) {
+        alert("School schedule must contain Board and Class details.");
         return;
     }
-
-    if (!subjectValue) {
-        alert("Please select a subject in every schedule.");
-        card.querySelector(".schedule-subject").focus();
-        return;
-    }
-
-    const combinationKey =
-        category + "|" + classValue + "|" + subjectValue;
-
-    if (scheduleCombinations.has(combinationKey)) {
-        alert(
-            "This Class + Subject combination is already added. " +
-            "Please use the existing schedule."
-        );
-        return;
-    }
-
-    scheduleCombinations.add(combinationKey);
 
     const selectedDays = card.querySelectorAll(
         ".schedule-day:checked"
     );
 
     if (selectedDays.length === 0) {
-        alert("Please select at least one teaching day.");
+        alert(
+            `Please select at least one teaching day for ${subject}.`
+        );
         return;
     }
 
@@ -1449,7 +1714,9 @@ for (const card of scheduleCards) {
     );
 
     if (selectedSlots.length === 0) {
-        alert("Please select at least one time slot for every schedule.");
+        alert(
+            `Please select at least one time slot for ${subject}.`
+        );
         return;
     }
 }
@@ -1461,15 +1728,13 @@ updateWeeklyScheduleData();
 // END WEEKLY SCHEDULE VALIDATION
 // =====================================
 
-        this.submit();
-    });
 
 // =====================================
 // WEEKLY FACULTY SCHEDULE BUILDER
+// AUTOMATIC BOARD + CLASS + SUBJECT CARDS
 // =====================================
 
 const scheduleBuilder = document.getElementById("scheduleBuilder");
-const addScheduleBtn = document.getElementById("addScheduleBtn");
 const weeklyScheduleData = document.getElementById("weeklyScheduleData");
 const scheduleError = document.getElementById("scheduleError");
 
@@ -1478,8 +1743,6 @@ const weekDays = [
     "Thursday", "Friday", "Saturday", "Sunday"
 ];
 
-// Generate the existing 75-minute time slots.
-// Keep the existing 1:45 PM - 3:00 PM exclusion.
 const availableTimeSlots = [];
 
 function formatScheduleTime(minutes) {
@@ -1491,22 +1754,27 @@ function formatScheduleTime(minutes) {
     return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
 }
 
+// Generate 75-minute slots.
+// Exclude any slot overlapping 1:45 PM - 3:00 PM.
 for (let time = 5 * 60; time + 75 <= 21 * 60; time += 75) {
 
-    if (time === (13 * 60 + 45)) {
-        continue;
-    }
+    const slotEnd = time + 75;
+    const excludedStart = 13 * 60 + 45;
+    const excludedEnd = 15 * 60;
+
+    const overlapsExcludedPeriod =
+        time < excludedEnd && slotEnd > excludedStart;
+
+    if (overlapsExcludedPeriod) continue;
 
     availableTimeSlots.push({
         value: `${String(Math.floor(time / 60)).padStart(2, "0")}:${String(time % 60).padStart(2, "0")}`,
-        label: `${formatScheduleTime(time)} – ${formatScheduleTime(time + 75)}`
+        label: `${formatScheduleTime(time)} – ${formatScheduleTime(slotEnd)}`
     });
 }
 
-let scheduleCounter = 0;
 
-
-// Get selected classes and subjects from the existing form.
+// Read selected values.
 function getCheckedValues(name) {
     return Array.from(
         document.querySelectorAll(`input[name="${name}"]:checked`)
@@ -1514,7 +1782,43 @@ function getCheckedValues(name) {
 }
 
 
-// Check whether a day/time is already selected in another schedule.
+// Build unique identity for each schedule.
+function getScheduleKey(category, board, classValue, subject) {
+    return JSON.stringify([
+        category,
+        board || "",
+        classValue || "",
+        subject
+    ]);
+}
+
+
+// Collect current schedule selections before rebuilding cards.
+function collectExistingSchedules() {
+
+    const saved = new Map();
+
+    scheduleBuilder.querySelectorAll(".schedule-card").forEach(card => {
+
+        const days = Array.from(
+            card.querySelectorAll(".schedule-day:checked")
+        ).map(input => input.value);
+
+        const slots = Array.from(
+            card.querySelectorAll("input[data-slot]:checked")
+        ).map(input => ({
+            day: input.dataset.day,
+            time: input.dataset.time
+        }));
+
+        saved.set(card.dataset.key, { days, slots });
+    });
+
+    return saved;
+}
+
+
+// Check if another card already uses the same day and time.
 function isSlotUsed(day, time, currentCard) {
 
     const cards = scheduleBuilder.querySelectorAll(".schedule-card");
@@ -1542,16 +1846,12 @@ function isSlotUsed(day, time, currentCard) {
 }
 
 
-// Collect schedule data and update the hidden field.
+// Update hidden JSON field.
 function updateWeeklyScheduleData() {
 
     const schedules = [];
 
     scheduleBuilder.querySelectorAll(".schedule-card").forEach(card => {
-
-        const category = card.querySelector(".schedule-category").value;
-        const classValue = card.querySelector(".schedule-class").value;
-        const subjectValue = card.querySelector(".schedule-subject").value;
 
         const days = {};
 
@@ -1561,7 +1861,7 @@ function updateWeeklyScheduleData() {
 
             const selectedTimes = Array.from(
                 card.querySelectorAll(
-                    `input[data-slot][data-day="${day}"]:checked`
+                    'input[data-slot][data-day="' + day + '"]:checked'
                 )
             ).map(input => input.dataset.time);
 
@@ -1570,12 +1870,13 @@ function updateWeeklyScheduleData() {
             }
         });
 
-        if (subjectValue && Object.keys(days).length > 0) {
+        if (Object.keys(days).length > 0) {
 
             schedules.push({
-                category: category,
-                class: category === "School" ? classValue : "",
-                subject: subjectValue,
+                category: card.dataset.category,
+                board: card.dataset.board || "",
+                class: card.dataset.class || "",
+                subject: card.dataset.subject,
                 days: days
             });
         }
@@ -1585,7 +1886,7 @@ function updateWeeklyScheduleData() {
 }
 
 
-// Refresh availability of slots across all schedule cards.
+// Lock slots already selected in other cards.
 function refreshScheduleLocks() {
 
     const cards = scheduleBuilder.querySelectorAll(".schedule-card");
@@ -1600,11 +1901,14 @@ function refreshScheduleLocks() {
                 card
             );
 
-            checkbox.disabled = used;
+            // Do not disable an already selected checkbox in its own card.
+            if (!checkbox.checked) {
+                checkbox.disabled = used;
+            }
 
             checkbox.closest(".choice").classList.toggle(
                 "unavailable",
-                used
+                used && !checkbox.checked
             );
         });
     });
@@ -1613,41 +1917,113 @@ function refreshScheduleLocks() {
 }
 
 
-// Create one schedule card.
-function addScheduleCard() {
+// Render time slots for selected days.
+function renderDayTimeSlots(card, savedSlots = []) {
 
-    scheduleCounter++;
+    const container = card.querySelector(".schedule-time-groups");
+    container.innerHTML = "";
+
+    const selectedDays = Array.from(
+        card.querySelectorAll(".schedule-day:checked")
+    ).map(input => input.value);
+
+    selectedDays.forEach(day => {
+
+        const dayGroup = document.createElement("div");
+        dayGroup.style.marginBottom = "14px";
+
+        const heading = document.createElement("h4");
+        heading.textContent = day;
+        heading.style.cssText =
+            "margin:0 0 8px;color:#1e40af;font-size:12px;";
+
+        const slotsBox = document.createElement("div");
+        slotsBox.className = "schedule-times";
+
+        availableTimeSlots.forEach(slot => {
+
+            const label = document.createElement("label");
+            label.className = "choice";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.dataset.slot = "true";
+            checkbox.dataset.day = day;
+            checkbox.dataset.time = slot.value;
+
+            checkbox.checked = savedSlots.some(saved =>
+                saved.day === day && saved.time === slot.value
+            );
+
+            checkbox.addEventListener("change", () => {
+
+                const warning = card.querySelector(".schedule-warning");
+
+                if (
+                    checkbox.checked &&
+                    isSlotUsed(day, slot.value, card)
+                ) {
+                    checkbox.checked = false;
+
+                    warning.textContent =
+                        "This day and time is already selected for another subject.";
+                    warning.style.display = "block";
+
+                } else {
+
+                    warning.style.display = "none";
+                }
+
+                refreshScheduleLocks();
+            });
+
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(slot.label));
+
+            slotsBox.appendChild(label);
+        });
+
+        dayGroup.appendChild(heading);
+        dayGroup.appendChild(slotsBox);
+        container.appendChild(dayGroup);
+    });
+
+    refreshScheduleLocks();
+}
+
+
+// Create one fixed-identity schedule card.
+function createScheduleCard(item, saved = {}) {
 
     const card = document.createElement("div");
     card.className = "schedule-card";
 
+    card.dataset.key = item.key;
+    card.dataset.category = item.category;
+    card.dataset.board = item.board || "";
+    card.dataset.class = item.classValue || "";
+    card.dataset.subject = item.subject;
+
     card.innerHTML = `
         <div class="schedule-card-header">
-            <h3>Schedule ${scheduleCounter}</h3>
-            <button type="button" class="schedule-remove-btn">
-                Remove
-            </button>
+            <h3>${item.category} Schedule</h3>
         </div>
 
         <div class="schedule-field">
-            <label>Teaching Category</label>
-            <select class="schedule-category">
-                <option value="">Select Category</option>
-            </select>
+            <label>Board</label>
+            <input type="text" value="${item.board || "Engineering"}" readonly>
         </div>
 
-        <div class="schedule-field schedule-class-field">
+        <div class="schedule-field">
             <label>Class</label>
-            <select class="schedule-class">
-                <option value="">Select Class</option>
-            </select>
+            <input type="text"
+                   value="${item.classValue ? "Class " + item.classValue : "Not Applicable"}"
+                   readonly>
         </div>
 
         <div class="schedule-field">
             <label>Subject</label>
-            <select class="schedule-subject">
-                <option value="">Select Subject</option>
-            </select>
+            <input type="text" value="${item.subject}" readonly>
         </div>
 
         <div class="schedule-field">
@@ -1679,29 +2055,14 @@ function addScheduleCard() {
             <div class="schedule-time-groups"></div>
         </div>
 
-        <p class="schedule-warning"></p>
+        <p class="schedule-warning"
+           style="display:none;color:#dc2626;"></p>
     `;
 
     scheduleBuilder.appendChild(card);
 
-    const categorySelect = card.querySelector(".schedule-category");
-    const classSelect = card.querySelector(".schedule-class");
-    const subjectSelect = card.querySelector(".schedule-subject");
-    const classField = card.querySelector(".schedule-class-field");
     const individualDays = card.querySelector(".individual-days");
 
-    const selectedCategory =
-        document.querySelector('input[name="category"]:checked')?.value;
-
-    if (selectedCategory === "School" || selectedCategory === "Both") {
-        categorySelect.add(new Option("School", "School"));
-    }
-
-    if (selectedCategory === "Engineering" || selectedCategory === "Both") {
-        categorySelect.add(new Option("Engineering", "Engineering"));
-    }
-
-    // Add individual weekday checkboxes.
     weekDays.forEach(day => {
 
         const label = document.createElement("label");
@@ -1711,6 +2072,7 @@ function addScheduleCard() {
         checkbox.type = "checkbox";
         checkbox.className = "schedule-day";
         checkbox.value = day;
+        checkbox.checked = (saved.days || []).includes(day);
 
         label.appendChild(checkbox);
         label.appendChild(document.createTextNode(day));
@@ -1719,63 +2081,20 @@ function addScheduleCard() {
     });
 
 
-    // Update class and subject dropdowns based on category.
-    function updateScheduleOptions() {
-
-        const category = categorySelect.value;
-
-        classSelect.innerHTML = '<option value="">Select Class</option>';
-        subjectSelect.innerHTML = '<option value="">Select Subject</option>';
-
-        if (category === "School") {
-
-            classField.style.display = "block";
-
-            getCheckedValues("school_classes").forEach(value => {
-                classSelect.add(new Option(`Class ${value}`, value));
-            });
-
-            getCheckedValues("school_subjects").forEach(value => {
-                subjectSelect.add(new Option(value, value));
-            });
-
-        } else if (category === "Engineering") {
-
-            classField.style.display = "none";
-
-            getCheckedValues("engineering_subjects").forEach(value => {
-                subjectSelect.add(new Option(value, value));
-            });
-
-        } else {
-
-            classField.style.display = "none";
-        }
-
-        updateWeeklyScheduleData();
-    }
-
-    categorySelect.addEventListener("change", updateScheduleOptions);
-    classSelect.addEventListener("change", updateWeeklyScheduleData);
-    subjectSelect.addEventListener("change", updateWeeklyScheduleData);
-
-
     // Day preset selection.
     card.querySelectorAll(".day-preset").forEach(preset => {
 
         preset.addEventListener("change", function () {
 
-            const selectedPreset = this.value;
-
             let selectedDays = [];
 
             if (this.checked) {
 
-                if (selectedPreset === "weekdays") {
+                if (this.value === "weekdays") {
                     selectedDays = weekDays.slice(0, 5);
-                } else if (selectedPreset === "weekend") {
+                } else if (this.value === "weekend") {
                     selectedDays = weekDays.slice(5);
-                } else if (selectedPreset === "all") {
+                } else if (this.value === "all") {
                     selectedDays = [...weekDays];
                 }
 
@@ -1813,100 +2132,119 @@ function addScheduleCard() {
     });
 
 
-    // Remove schedule.
-    card.querySelector(".schedule-remove-btn").addEventListener("click", () => {
-
-        card.remove();
-        refreshScheduleLocks();
-    });
-
-    updateScheduleOptions();
-    renderDayTimeSlots(card);
+    renderDayTimeSlots(card, saved.slots || []);
 }
 
 
-// Display existing time slots separately for each selected day.
-function renderDayTimeSlots(card) {
+// Generate schedule combinations from current selections.
+function generateAutomaticScheduleCards() {
 
-    const container = card.querySelector(".schedule-time-groups");
-    container.innerHTML = "";
+    const savedSchedules = collectExistingSchedules();
 
-    const selectedDays = Array.from(
-        card.querySelectorAll(".schedule-day:checked")
-    ).map(input => input.value);
+    const selectedCategory = document.querySelector(
+        'input[name="category"]:checked'
+    )?.value;
 
-    selectedDays.forEach(day => {
+    const scheduleItems = [];
 
-        const dayGroup = document.createElement("div");
-        dayGroup.style.marginBottom = "14px";
+    // School schedules.
+    if (selectedCategory === "School" || selectedCategory === "Both") {
 
-        const heading = document.createElement("h4");
-        heading.textContent = day;
-        heading.style.cssText =
-            "margin:0 0 8px;color:#1e40af;font-size:12px;";
+        getCheckedValues("board_class_subjects").forEach(value => {
 
-        const slotsBox = document.createElement("div");
-        slotsBox.className = "schedule-times";
+            const parts = value.split("|");
 
-        availableTimeSlots.forEach(slot => {
+            if (parts.length !== 3) return;
 
-            const label = document.createElement("label");
-            label.className = "choice";
+            const [board, classValue, subject] = parts;
 
-            const checkbox = document.createElement("input");
-            checkbox.type = "checkbox";
-            checkbox.dataset.slot = "true";
-            checkbox.dataset.day = day;
-            checkbox.dataset.time = slot.value;
+            const key = getScheduleKey(
+                "School",
+                board,
+                classValue,
+                subject
+            );
 
-            checkbox.addEventListener("change", () => {
-
-                const warning = card.querySelector(".schedule-warning");
-
-                if (isSlotUsed(day, slot.value, card)) {
-
-                    checkbox.checked = false;
-                    warning.textContent =
-                        "Already selected for another class. Please select a different time slot.";
-                    warning.style.display = "block";
-
-                } else {
-
-                    warning.style.display = "none";
-                }
-
-                refreshScheduleLocks();
+            scheduleItems.push({
+                key,
+                category: "School",
+                board,
+                classValue,
+                subject
             });
-
-            label.appendChild(checkbox);
-            label.appendChild(document.createTextNode(slot.label));
-
-            slotsBox.appendChild(label);
         });
+    }
 
-        dayGroup.appendChild(heading);
-        dayGroup.appendChild(slotsBox);
-        container.appendChild(dayGroup);
+    // Engineering schedules.
+    if (
+        selectedCategory === "Engineering" ||
+        selectedCategory === "Both"
+    ) {
+
+        getCheckedValues("engineering_subjects").forEach(subject => {
+
+            const key = getScheduleKey(
+                "Engineering",
+                "",
+                "",
+                subject
+            );
+
+            scheduleItems.push({
+                key,
+                category: "Engineering",
+                board: "",
+                classValue: "",
+                subject
+            });
+        });
+    }
+
+    scheduleBuilder.innerHTML = "";
+
+    if (scheduleItems.length === 0) {
+
+        scheduleBuilder.innerHTML = `
+            <p class="hint">
+                Select your Board, Class and Subject to generate
+                individual schedule cards.
+            </p>
+        `;
+
+        weeklyScheduleData.value = "[]";
+        return;
+    }
+
+    scheduleItems.forEach(item => {
+        createScheduleCard(item, savedSchedules.get(item.key) || {});
     });
 
     refreshScheduleLocks();
 }
 
 
-// Add schedule button.
-addScheduleBtn.addEventListener("click", () => {
+// Automatically regenerate cards whenever teaching selections change.
+document.addEventListener("change", function (event) {
 
-    const category = document.querySelector(
-        'input[name="category"]:checked'
-    );
+    const target = event.target;
 
-    if (!category) {
-        alert("Please select your teaching category first.");
-        return;
+    if (
+        target.matches('input[name="board_class_subjects"]') ||
+        target.matches('input[name="engineering_subjects"]') ||
+        target.matches('input[name="category"]')
+    ) {
+        generateAutomaticScheduleCards();
     }
-
-    addScheduleCard();
 });
+
+
+// Initial generation.
+generateAutomaticScheduleCards();
+
+// =====================================
+// END WEEKLY FACULTY SCHEDULE BUILDER
+// =====================================
+
 // ==========================================
 // COUNTRY - STATE DEPENDENT DROPDOWN
 // ==========================================
