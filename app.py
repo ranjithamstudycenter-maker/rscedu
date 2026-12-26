@@ -5455,22 +5455,22 @@ def faculty_register():
 
         if category in ["School", "Both"]:
 
-        if not boards or not school_classes or not school_subjects:
-            return "Select school boards, classes and subjects.", 400
-    
-        # Validate board-wise class values
-        if not all(
-            len(item.split("|")) == 2
-            for item in school_classes
-        ):
-            return "Invalid board and class selection.", 400
-    
-        # Validate board-wise class and subject values
-        if not all(
-            len(item.split("|")) == 3
-            for item in school_subjects
-        ):
-            return "Invalid board, class and subject selection.", 400
+            if not boards or not school_classes or not school_subjects:
+                return "Select school boards, classes and subjects.", 400
+        
+            # Validate board-wise class values
+            if not all(
+                len(item.split("|")) == 2
+                for item in school_classes
+            ):
+                return "Invalid board and class selection.", 400
+        
+            # Validate board-wise class and subject values
+            if not all(
+                len(item.split("|")) == 3
+                for item in school_subjects
+            ):
+                return "Invalid board, class and subject selection.", 400
 
         if category in ["Engineering", "Both"]:
             if not engineering_subjects:
