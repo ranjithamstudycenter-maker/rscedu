@@ -816,7 +816,27 @@ textarea[name="address"] {
     color: #9ca3af;
     cursor: not-allowed;
 }
-    </style>
+.schedule-nav-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #1e40af;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.schedule-nav-btn:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+.schedule-navigation strong {
+    color: #1e3a8a;
+    font-size: 13px;
+}
+ </style>
 </head>
 
 <body>
@@ -2142,8 +2162,75 @@ function createScheduleCard(item, saved = {}) {
 }
 
 
+
+let currentScheduleIndex = 0;
+
+
+// Display only one schedule card at a time.
+function showScheduleCard(index) {
+
+    const cards = Array.from(
+        scheduleBuilder.querySelectorAll(".schedule-card")
+    );
+
+    if (cards.length === 0) return;
+
+    currentScheduleIndex = Math.max(
+        0,
+        Math.min(index, cards.length - 1)
+    );
+
+    cards.forEach((card, i) => {
+        card.style.display =
+            i === currentScheduleIndex ? "block" : "none";
+    });
+
+    const counter = scheduleBuilder.querySelector(
+        "#scheduleStepCounter"
+    );
+
+    const previousButton = scheduleBuilder.querySelector(
+        "#schedulePrevious"
+    );
+
+    const nextButton = scheduleBuilder.querySelector(
+        "#scheduleNext"
+    );
+
+    if (counter) {
+        counter.textContent =
+            `Subject ${currentScheduleIndex + 1} of ${cards.length}`;
+    }
+
+    if (previousButton) {
+        previousButton.disabled = currentScheduleIndex === 0;
+    }
+
+    if (nextButton) {
+
+        const isLast = currentScheduleIndex === cards.length - 1;
+
+        nextButton.textContent = isLast
+            ? "Finish"
+            : "Next →";
+
+        nextButton.disabled = isLast;
+    }
+}
+
+
 // Generate schedule combinations from current selections.
 function generateAutomaticScheduleCards() {
+
+    const previousCard = scheduleBuilder.querySelector(
+        ".schedule-card"
+    );
+
+    const previousKey = previousCard
+        ? Array.from(
+            scheduleBuilder.querySelectorAll(".schedule-card")
+        )[currentScheduleIndex]?.dataset.key
+        : null;
 
     const savedSchedules = collectExistingSchedules();
 
@@ -2210,6 +2297,8 @@ function generateAutomaticScheduleCards() {
 
     if (scheduleItems.length === 0) {
 
+        currentScheduleIndex = 0;
+
         scheduleBuilder.innerHTML = `
             <p class="hint">
                 Select your Board, Class and Subject to generate
@@ -2222,11 +2311,76 @@ function generateAutomaticScheduleCards() {
     }
 
     scheduleItems.forEach(item => {
-        createScheduleCard(item, savedSchedules.get(item.key) || {});
+        createScheduleCard(
+            item,
+            savedSchedules.get(item.key) || {}
+        );
     });
 
+    // Keep the previously viewed subject when selections change.
+    const matchingIndex = scheduleItems.findIndex(
+        item => item.key === previousKey
+    );
+
+    currentScheduleIndex = matchingIndex >= 0
+        ? matchingIndex
+        : 0;
+
+    // Navigation controls.
+    const navigation = document.createElement("div");
+
+    navigation.className = "schedule-navigation";
+
+    navigation.style.cssText = `
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        margin-top:20px;
+        padding:15px;
+        border-top:1px solid #e2e8f0;
+    `;
+
+    navigation.innerHTML = `
+        <button type="button"
+                id="schedulePrevious"
+                class="schedule-nav-btn">
+            ← Previous
+        </button>
+
+        <strong id="scheduleStepCounter"></strong>
+
+        <button type="button"
+                id="scheduleNext"
+                class="schedule-nav-btn">
+            Next →
+        </button>
+    `;
+
+    scheduleBuilder.appendChild(navigation);
+
+    navigation.querySelector("#schedulePrevious")
+        .addEventListener("click", () => {
+            showScheduleCard(currentScheduleIndex - 1);
+        });
+
+    navigation.querySelector("#scheduleNext")
+        .addEventListener("click", () => {
+
+            const cards = scheduleBuilder.querySelectorAll(
+                ".schedule-card"
+            );
+
+            if (currentScheduleIndex < cards.length - 1) {
+                showScheduleCard(currentScheduleIndex + 1);
+            }
+        });
+
     refreshScheduleLocks();
+
+    showScheduleCard(currentScheduleIndex);
 }
+
 
 
 // Automatically regenerate cards whenever teaching selections change.
