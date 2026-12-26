@@ -447,11 +447,80 @@
         }
         
         /* Smaller profile photo preview */
-        #photoPreview {
-            width: 90px !important;
-            height: 105px !important;
-            margin-bottom: 8px !important;
+        
+        /* PASSPORT SIZE PROFILE PHOTO */
+        
+        .personal-heading {
+            min-height: 145px;
+            padding-right: 125px;
         }
+        
+        .profile-photo-compact {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 105px;
+            height: 135px;
+        }
+        
+        .photo-upload-label {
+            width: 105px;
+            height: 135px;
+            min-height: 135px;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed #8eadd9;
+            border-radius: 8px;
+        }
+        
+        .profile-photo-compact #photoPreview {
+            display: none;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100%;
+            margin: 0 !important;
+            object-fit: cover;
+            object-position: center;
+            border-radius: 6px;
+        }
+        
+        .photo-upload-label.has-photo {
+            width: 105px;
+            height: 135px;
+            padding: 0;
+            border: 2px solid #2563eb;
+        }
+        
+        .photo-upload-label.has-photo #photoPreview {
+            display: block;
+        }
+        
+        /* MOBILE */
+        
+        @media (max-width: 680px) {
+            .personal-heading {
+                padding-right: 0;
+                padding-bottom: 125px;
+            }
+        
+            .profile-photo-compact {
+                top: 58px;
+                right: 0;
+                width: 95px;
+                height: 122px;
+            }
+        
+            .photo-upload-label,
+            .photo-upload-label.has-photo {
+                width: 95px;
+                height: 122px;
+                min-height: 122px;
+            }
+        }
+
         
         /* Compact information text */
         .resume-card .hint {
