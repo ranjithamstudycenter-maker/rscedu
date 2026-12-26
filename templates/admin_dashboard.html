@@ -833,11 +833,11 @@ iframe{
     <p style="text-align:center;color:#64748b;margin-bottom:28px;">
         Faculty performance, account status and class monitoring
     </p>
-<div class="faculty-pending-count">
+    <div class="faculty-pending-count">
         <strong>Approved Applications:</strong>
         <span>
             {{ faculty_applications
-                | selectattr('status', 'equalto', 'Pending Approval')
+                | selectattr('status', 'equalto', 'Approved')
                 | list | length }}
         </span>
     </div>
