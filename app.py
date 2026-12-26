@@ -9905,6 +9905,7 @@ def admin_dashboard():
                         status
                     FROM faculty_class_assignments
                     WHERE faculty_id = ?
+                      AND status = 'Active'
                     ORDER BY board, class_name, subject
                 """, (faculty.get("faculty_id"),))
 
@@ -9912,7 +9913,20 @@ def admin_dashboard():
                     dict(item)
                     for item in faculty_cursor.fetchall()
                 ]
-
+                # Show only Board + Class + Subject
+                # selected in Faculty Application
+                selected_subjects = set(
+                    faculty.get("school_subjects", [])
+                )
+                
+                assigned_classes = [
+                    item for item in assigned_classes
+                    if (
+                        f'{item["board"]}|'
+                        f'{item["class_name"]}|'
+                        f'{item["subject"]}'
+                    ) in selected_subjects
+                ]
                 approved_faculty_hr.append({
                     "faculty_id": faculty.get("faculty_id"),
                     "full_name": faculty.get("full_name"),
@@ -15686,6 +15700,7 @@ def public_faculty_list():
                 fa.qualification,
                 fa.experience,
                 fa.institution,
+                fa.school_subjects,  # ADD THIS LINE
                 fca.board,
                 fca.class_name,
                 fca.subject
@@ -15712,6 +15727,22 @@ def public_faculty_list():
         board_groups = {}
 
         for row in rows:
+            # Verify assignment against Faculty Application selections
+            try:
+                selected_subjects = json.loads(
+                    row["school_subjects"] or "[]"
+                )
+            except (json.JSONDecodeError, TypeError):
+                selected_subjects = []
+
+            assignment_key = (
+                f'{row["board"]}|'
+                f'{row["class_name"]}|'
+                f'{row["subject"]}'
+            )
+
+            if assignment_key not in selected_subjects:
+                continue
 
             board = row["board"]
             class_name = row["class_name"]
