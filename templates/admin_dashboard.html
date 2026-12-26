@@ -2852,14 +2852,28 @@ function showFacultyBoard(board, clickedButton) {
     // Activate selected board button
     clickedButton.classList.add("active");
 }
-// Reset class filter to All Classes
-const allClassesButton = document.querySelector(
-    ".faculty-class-tab"
-);
+// DEFAULT: CBSE + CLASS 6
+document.addEventListener("DOMContentLoaded", function () {
 
-if (allClassesButton) {
-    filterFacultyClass("all", allClassesButton);
-}
+    const defaultBoardButton = document.querySelector(
+        '.faculty-board-tab[onclick*="CBSE"]'
+    );
+
+    const defaultClassButton = document.querySelector(
+        '.faculty-class-tab[onclick*="6"]'
+    );
+
+    // Activate CBSE board
+    if (defaultBoardButton) {
+        showFacultyBoard("CBSE", defaultBoardButton);
+    }
+
+    // Activate Class 6
+    if (defaultClassButton) {
+        filterFacultyClass("6", defaultClassButton);
+    }
+
+});
 
 let selectedHRBoard = "CBSE";
 let selectedHRClass = "all";
