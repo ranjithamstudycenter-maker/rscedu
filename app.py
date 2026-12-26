@@ -15779,12 +15779,19 @@ def public_faculty_list():
 
             if faculty_id not in board_groups[board][class_name]:
 
+                # Get actual student feedback rating
+                feedback_summary = get_faculty_feedback_summary(faculty_id)
+            
                 board_groups[board][class_name][faculty_id] = {
                     "faculty_id": faculty_id,
                     "full_name": row["full_name"],
                     "qualification": row["qualification"],
                     "experience": row["experience"],
                     "institution": row["institution"],
+            
+                    "average_rating": feedback_summary["average_rating"],
+                    "total_feedbacks": feedback_summary["total_feedbacks"],
+            
                     "subjects": []
                 }
 
