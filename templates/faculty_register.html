@@ -1247,7 +1247,8 @@ textarea[name="address"] {
         document.getElementById("engineeringSection").style.display =
             (category === "Engineering" || category === "Both") ? "block" : "none";
     }
-    
+   // Restore the selected category sections on page load
+    updateCategory(); 
 // ==========================================
 // DYNAMIC BOARD-WISE CLASS SELECTION
 // ==========================================
