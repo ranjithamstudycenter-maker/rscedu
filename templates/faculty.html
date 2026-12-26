@@ -359,45 +359,108 @@
     }
 
     .faculty-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 25px;
-    }
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
 
-    .faculty-card {
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 25px;
-        text-align: center;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    }
+.faculty-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
 
-    .faculty-avatar {
+    width: 100%;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.faculty-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
+}
+.faculty-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.faculty-photo-wrapper {
+    width: 115px;
+    min-width: 115px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.faculty-assignments {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.faculty-assignments h4 {
+    color: #1d4ed8;
+    margin-bottom: 8px;
+    text-align: left;
+}
+
+@media(max-width:600px) {
+    .faculty-photo-wrapper {
         width: 85px;
-        height: 85px;
-        border-radius: 50%;
-        background: #dbeafe;
-        color: #1d4ed8;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 30px;
-        font-weight: 700;
-        margin: 0 auto 18px;
+        min-width: 85px;
+    }
+}
+.faculty-photo,
+.faculty-avatar {
+    width: 115px;
+    min-width: 115px;
+    height: 135px;
+    border-radius: 10px;
+    object-fit: cover;
+    margin: 0;
+    border: 2px solid #dbeafe;
+}
+    .faculty-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+    .faculty-card h3 {
+    margin: 0 0 8px;
+    color: #1e293b;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.faculty-card p {
+    margin: 5px 0;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.5;
+}
+@media (max-width: 600px) {
+    .faculty-card {
+        gap: 12px;
+        padding: 14px;
+        align-items: flex-start;
     }
 
     .faculty-card h3 {
-        color: #172554;
-        margin-bottom: 8px;
+        font-size: 16px;
     }
 
     .faculty-card p {
-        color: #64748b;
-        margin: 7px 0;
-        font-size: 14px;
+        font-size: 12px;
     }
-
+}
     .faculty-empty {
         text-align: center;
         padding: 45px 15px;
@@ -477,7 +540,100 @@
     margin: 4px;
     font-weight: 600;
 }
+/* Public Faculty Board Tabs */
+.faculty-board-tabs {
+    margin: 25px 0 30px;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
 
+.faculty-board-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 18px;
+}
+
+.faculty-board-tab {
+    width: auto;
+    padding: 9px 24px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.faculty-board-tab:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+}
+
+.faculty-board-tab.active {
+    background: #1d4ed8;
+    color: #ffffff;
+    border-color: #1d4ed8;
+}
+
+.faculty-class-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding-top: 15px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.faculty-class-tab {
+    width: auto;
+    padding: 7px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.faculty-class-tab:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+}
+
+.faculty-class-tab.active {
+    background: #0f766e;
+    color: #ffffff;
+    border-color: #0f766e;
+}
+
+.faculty-empty {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .faculty-board-tabs {
+        padding: 12px;
+    }
+
+    .faculty-board-tab {
+        padding: 8px 16px;
+    }
+
+    .faculty-class-tab {
+        padding: 7px 11px;
+    }
+}
 </style>
 <body>
 
@@ -517,11 +673,64 @@
         <p>Meet our dedicated and qualified educators.</p>
     </div>
 
+<div class="faculty-board-tabs">
+
+    <div class="faculty-board-buttons">
+
+        <button type="button"
+                class="faculty-board-tab active"
+                onclick="showPublicBoard('CBSE', this)">
+            CBSE
+        </button>
+
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showPublicBoard('Matric', this)">
+            Matric
+        </button>
+
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showPublicBoard('ICSE', this)">
+            ICSE
+        </button>
+
+        <button type="button"
+                class="faculty-board-tab"
+                onclick="showPublicBoard('IGCSE', this)">
+            IGCSE
+        </button>
+
+    </div>
+
+    <div class="faculty-class-tabs">
+
+        {% for class_no in ["6","7","8","9","10","11","12"] %}
+
+            <button type="button"
+                    class="faculty-class-tab {% if class_no == '6' %}active{% endif %}"
+                    onclick="filterPublicClass('{{ class_no }}', this)">
+                Class {{ class_no }}
+            </button>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<p id="publicFacultyEmpty"
+   class="faculty-empty"
+   style="display:none;">
+    No faculty available for this Board and Class.
+</p>
+
 {% if faculty_groups %}
 
     {% for board_group in faculty_groups %}
 
-    <section class="board-section">
+    <section class="board-section"
+         data-board="{{ board_group.board }}">
 
         <div class="board-heading">
             <h2>{{ board_group.board }} Board</h2>
@@ -529,7 +738,8 @@
 
         {% for class_group in board_group.classes %}
 
-        <div class="class-section">
+        <div class="class-section"
+             data-class="{{ class_group.class_name|replace('Class ', '') }}">
 
             <h3 class="class-heading">
                 {{ class_group.class_name }}
@@ -541,44 +751,70 @@
 
                 <div class="faculty-card">
 
-                    <img
-                        src="{{ url_for(
-                            'public_faculty_photo',
-                            faculty_id=faculty.faculty_id
-                        ) }}"
-                        alt="{{ faculty.full_name }}"
-                        class="faculty-photo"
-                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                    >
-
-                    <div class="faculty-avatar" style="display:none;">
-                        {{ faculty.full_name[0]|upper }}
+                    <div class="faculty-details">
+                    
+                        <h3>{{ faculty.full_name }}</h3>
+                    
+                        <p>{{ faculty.qualification }}</p>
+                    
+                        <p>
+                            <strong>Experience:</strong>
+                            {{ faculty.experience or 0 }} years
+                        </p>
+                    
+                        {% if faculty.institution %}
+                            <p>{{ faculty.institution }}</p>
+                        {% endif %}
+                    
+                        <div class="faculty-assignments">
+                            <h4>Teaching Subjects</h4>
+                    
+                            {% for subject in faculty.subjects %}
+                                <span class="subject-tag">
+                                    {{ subject }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    
+                    </div>
+                    
+                    <div class="faculty-photo-wrapper">
+                    
+                        <img
+                            src="{{ url_for(
+                                'public_faculty_photo',
+                                faculty_id=faculty.faculty_id
+                            ) }}"
+                            alt="{{ faculty.full_name }}"
+                            class="faculty-photo"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                        >
+                    
+                        <div class="faculty-avatar" style="display:none;">
+                            {{ faculty.full_name[0]|upper }}
+                        </div>
+                    
                     </div>
 
-                    <h3>{{ faculty.full_name }}</h3>
-
-                    <p>{{ faculty.qualification }}</p>
-
-                    <p>
-                        Experience:
-                        {{ faculty.experience or 0 }} years
-                    </p>
-
-                    {% if faculty.institution %}
-                    <p>{{ faculty.institution }}</p>
-                    {% endif %}
-
-                    <div class="faculty-assignments">
-
-                        <h4>Teaching Subjects</h4>
-
-                        {% for subject in faculty.subjects %}
-                        <span class="subject-tag">
-                            {{ subject }}
-                        </span>
-                        {% endfor %}
-
+                    
                     </div>
+                    
+                    <div class="faculty-photo-wrapper">
+                    
+                        <img
+                            src="{{ url_for(
+                                'public_faculty_photo',
+                                faculty_id=faculty.faculty_id
+                            ) }}"
+                            alt="{{ faculty.full_name }}"
+                            class="faculty-photo"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                        >
+                    
+                        <div class="faculty-avatar" style="display:none;">
+                            {{ faculty.full_name[0]|upper }}
+                        </div>
+
 
                 </div>
 
@@ -664,6 +900,80 @@
          WHATSAPP FLOAT BUTTON
     ========================== -->
     <a class="whatsapp" href="https://wa.me/917702616245" target="_blank">💬</a>
+<script>
+let selectedPublicBoard = "CBSE";
+let selectedPublicClass = "6";
+
+function filterPublicFaculty() {
+
+    let visibleCount = 0;
+
+    document.querySelectorAll(".board-section").forEach(boardSection => {
+
+        const boardMatch =
+            boardSection.dataset.board === selectedPublicBoard;
+
+        let boardHasVisibleClass = false;
+
+        boardSection.querySelectorAll(".class-section").forEach(classSection => {
+
+            const classMatch =
+                classSection.dataset.class === selectedPublicClass;
+
+            const showClass = boardMatch && classMatch;
+
+            classSection.style.display = showClass ? "block" : "none";
+
+            if (showClass) {
+                boardHasVisibleClass = true;
+
+                const cards = classSection.querySelectorAll(".faculty-card");
+                visibleCount += cards.length;
+            }
+        });
+
+        boardSection.style.display =
+            boardHasVisibleClass ? "block" : "none";
+    });
+
+    const emptyMessage = document.getElementById("publicFacultyEmpty");
+
+    if (emptyMessage) {
+        emptyMessage.style.display =
+            visibleCount === 0 ? "block" : "none";
+    }
+}
+
+function showPublicBoard(board, clickedButton) {
+
+    selectedPublicBoard = board;
+
+    document.querySelectorAll(".faculty-board-tab").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    clickedButton.classList.add("active");
+
+    filterPublicFaculty();
+}
+
+function filterPublicClass(className, clickedButton) {
+
+    selectedPublicClass = className;
+
+    document.querySelectorAll(".faculty-class-tab").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    clickedButton.classList.add("active");
+
+    filterPublicFaculty();
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    filterPublicFaculty();
+});
+</script>
 </body>
 </html>
 
