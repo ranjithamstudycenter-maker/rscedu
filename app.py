@@ -9979,28 +9979,47 @@ def admin_dashboard():
                 # CLASS-WISE FACULTY HR RECORDS
                 # ==========================================
                 
+                # GROUP SUBJECTS BY FACULTY + BOARD + CLASS
+                grouped_assignments = {}
+                
                 for assignment in assigned_classes:
                 
-                    class_wise_faculty_hr.append({
-                        "faculty_id": faculty.get("faculty_id"),
-                        "full_name": faculty.get("full_name"),
-                        "email": faculty.get("email"),
-                        "phone": faculty.get("phone"),
-                        "qualification": faculty.get("qualification"),
-                        "experience": faculty.get("experience"),
-                        "photo_filename": faculty.get("photo_filename"),
-                        "board": assignment.get("board"),
-                        "class_name": assignment.get("class_name"),
-                        "subject": assignment.get("subject"),
-                        "feedback_count": feedback_summary["total_feedbacks"],
-                        "average_rating": feedback_summary["average_rating"],
-                        "low_count": feedback_summary["low_count"],
-                        "warning_msg": feedback_summary["warning_msg"],
-                        "salary_generated": faculty_monthly_salary["generated"],
-                        "salary_paid": faculty_monthly_salary["paid"],
-                        "salary_pending": faculty_monthly_salary["pending"],
-                        "assignment_status": assignment.get("status")
-                    })
+                    group_key = (
+                        faculty.get("faculty_id"),
+                        assignment.get("board"),
+                        assignment.get("class_name")
+                    )
+                
+                    if group_key not in grouped_assignments:
+                        grouped_assignments[group_key] = {
+                            "faculty_id": faculty.get("faculty_id"),
+                            "full_name": faculty.get("full_name"),
+                            "email": faculty.get("email"),
+                            "phone": faculty.get("phone"),
+                            "qualification": faculty.get("qualification"),
+                            "experience": faculty.get("experience"),
+                            "photo_filename": faculty.get("photo_filename"),
+                            "board": assignment.get("board"),
+                            "class_name": assignment.get("class_name"),
+                            "subjects": [],
+                            "feedback_count": feedback_summary["total_feedbacks"],
+                            "average_rating": feedback_summary["average_rating"],
+                            "low_count": feedback_summary["low_count"],
+                            "warning_msg": feedback_summary["warning_msg"],
+                            "salary_generated": faculty_monthly_salary["generated"],
+                            "salary_paid": faculty_monthly_salary["paid"],
+                            "salary_pending": faculty_monthly_salary["pending"],
+                            "assignment_status": assignment.get("status")
+                        }
+                
+                    subject = assignment.get("subject")
+                
+                    if subject and subject not in grouped_assignments[group_key]["subjects"]:
+                        grouped_assignments[group_key]["subjects"].append(subject)
+                
+                class_wise_faculty_hr.extend(
+                    grouped_assignments.values()
+                )
 
     finally:
         faculty_conn.close()
