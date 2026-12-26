@@ -6450,7 +6450,12 @@ def review_faculty_application(application_id):
             if status_updated != 1:
                 conn.rollback()
                 return "Application status could not be updated.", 409
-
+            # Remove old assignments before syncing
+            # the newly approved application selections
+            cursor.execute("""
+                DELETE FROM faculty_class_assignments
+                WHERE faculty_id = ?
+            """, (faculty_id,))
                    
             # ==========================================
             # AUTOMATIC BOARD + CLASS + SUBJECT ASSIGNMENT
