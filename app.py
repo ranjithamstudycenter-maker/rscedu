@@ -5394,10 +5394,16 @@ def faculty_register():
         confirm_password = request.form.get("confirm_password", "")
 
         boards = request.form.getlist("boards")
-        school_classes = request.form.getlist("school_classes")
-        school_subjects = request.form.getlist("school_subjects")
+
+        # New board-wise class and subject fields
+        school_classes = request.form.getlist("board_classes")
+        school_subjects = request.form.getlist("board_class_subjects")
+        
         engineering_subjects = request.form.getlist("engineering_subjects")
         availability_slots = request.form.getlist("availability_slots")
+        
+        # Weekly schedule JSON from frontend
+        weekly_schedule = request.form.get("weekly_schedule", "[]")
 
         course_suggestion = request.form.get(
             "course_suggestion", ""
@@ -5448,13 +5454,36 @@ def faculty_register():
             return "Invalid teaching category.", 400
 
         if category in ["School", "Both"]:
-            if not boards or not school_classes or not school_subjects:
-                return "Select school boards, classes and subjects.", 400
+
+        if not boards or not school_classes or not school_subjects:
+            return "Select school boards, classes and subjects.", 400
+    
+        # Validate board-wise class values
+        if not all(
+            len(item.split("|")) == 2
+            for item in school_classes
+        ):
+            return "Invalid board and class selection.", 400
+    
+        # Validate board-wise class and subject values
+        if not all(
+            len(item.split("|")) == 3
+            for item in school_subjects
+        ):
+            return "Invalid board, class and subject selection.", 400
 
         if category in ["Engineering", "Both"]:
             if not engineering_subjects:
                 return "Select at least one engineering subject.", 400
-
+        # Validate weekly schedule JSON
+        try:
+            weekly_schedule_data = json.loads(weekly_schedule)
+        
+            if not isinstance(weekly_schedule_data, list):
+                return "Invalid weekly schedule format.", 400
+        
+        except (json.JSONDecodeError, TypeError):
+            return "Unable to process weekly schedule.", 400
         # ---------------------------------
         # 3. PASSWORD VALIDATION
         # ---------------------------------
@@ -5604,6 +5633,7 @@ def faculty_register():
                 engineering_subjects,
         
                 availability_slots,
+                weekly_schedule,
                 course_suggestion,
                 password_hash,
         
@@ -5617,7 +5647,7 @@ def faculty_register():
                 ?, ?, ?, ?,
                 ?, ?, ?,
                 ?, ?, ?, ?,
-                ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
                 ?, ?, ?,
                 ?, ?, ?, ?, ?
             )
@@ -5643,6 +5673,7 @@ def faculty_register():
             json.dumps(engineering_subjects),
         
             json.dumps(availability_slots),
+            json.dumps(weekly_schedule_data),
             course_suggestion,
             generate_password_hash(password),
         
@@ -6420,61 +6451,62 @@ def review_faculty_application(application_id):
                 conn.rollback()
                 return "Application status could not be updated.", 409
 
+                   
             # ==========================================
-            # AUTOMATIC CLASS ASSIGNMENT
+            # AUTOMATIC BOARD + CLASS + SUBJECT ASSIGNMENT
             # ==========================================
-
-            for board in boards:
-                for class_name in school_classes:
-                    for subject in school_subjects:
-
-                        cursor.execute("""
-                            INSERT INTO faculty_class_assignments
-                            (
-                                faculty_id,
-                                board,
-                                class_name,
-                                subject,
-                                status
-                            )
-                            VALUES (?, ?, ?, ?, 'Active')
-
-                            ON CONFLICT(
-                                faculty_id,
-                                board,
-                                class_name,
-                                subject
-                            )
-                            DO UPDATE SET status = 'Active'
-                        """, (
+            
+            if action == "approve":
+            
+                for subject_entry in school_subjects:
+            
+                    parts = subject_entry.split("|")
+            
+                    if len(parts) != 3:
+                        raise ValueError(
+                            f"Invalid school subject entry: {subject_entry}"
+                        )
+            
+                    board, class_name, subject = parts
+            
+                    # Verify selected board exists in board selection
+                    if board not in boards:
+                        raise ValueError(
+                            f"Board mismatch in subject selection: {board}"
+                        )
+            
+                    # Verify selected board + class combination
+                    class_entry = f"{board}|{class_name}"
+            
+                    if class_entry not in school_classes:
+                        raise ValueError(
+                            f"Class mismatch: {class_entry}"
+                        )
+            
+                    cursor.execute("""
+                        INSERT INTO faculty_class_assignments
+                        (
+                            faculty_id,
+                            board,
+                            class_name,
+                            subject,
+                            status
+                        )
+                        VALUES (?, ?, ?, ?, 'Active')
+            
+                        ON CONFLICT(
                             faculty_id,
                             board,
                             class_name,
                             subject
-                        ))
-
-        else:
-
-            cursor.execute("""
-                UPDATE faculty_applications
-                SET status = 'Rejected',
-                    rejection_reason = ?,
-                    reviewed_at = ?
-                WHERE id = ?
-                  AND status = 'Pending Approval'
-            """, (
-                rejection_reason,
-                datetime.now().isoformat(),
-                application_id
-            ))
-
-            status_updated = cursor.rowcount
-
-            if status_updated != 1:
-                conn.rollback()
-                return "Application status could not be updated.", 409
-
-        conn.commit()
+                        )
+                        DO UPDATE SET status = 'Active'
+                    """, (
+                        faculty_id,
+                        board,
+                        class_name,
+                        subject
+                    ))
 
         # -----------------------------------------
         # SEND FACULTY APPROVAL / REJECTION EMAIL
