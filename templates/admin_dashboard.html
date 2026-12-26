@@ -945,7 +945,35 @@ iframe{
         <p><strong>Faculty ID:</strong> {{ data.faculty_id }}</p>
         <p><strong>Board:</strong> {{ data.board }}</p>
         <p><strong>Class:</strong> {{ data.class_name }}</p>
-        <p><strong>Subject:</strong> {{ data.subject }}</p>
+        <div style="
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    margin:10px 0;
+    flex-wrap:wrap;
+">
+    <strong style="color:#475569;">Subjects:</strong>
+
+    <div style="
+        display:flex;
+        flex-wrap:wrap;
+        gap:7px;
+    ">
+        {% for subject in data.subjects %}
+            <span style="
+                background:#dbeafe;
+                color:#1e40af;
+                padding:5px 11px;
+                border-radius:20px;
+                font-size:12px;
+                font-weight:600;
+                white-space:nowrap;
+            ">
+                {{ subject }}
+            </span>
+        {% endfor %}
+    </div>
+</div>
         <p><strong>Email:</strong> {{ data.email }}</p>
         <p><strong>Phone:</strong> {{ data.phone }}</p>
 
