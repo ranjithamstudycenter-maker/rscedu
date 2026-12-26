@@ -879,12 +879,6 @@ iframe{
     <!-- CLASS BUTTONS - SECOND ROW -->
     <div class="faculty-class-tabs" id="facultyClassTabs">
 
-        <button type="button"
-                class="hr-class-tab active"
-                onclick="filterHRClass('all', this)"
-            All Classes
-        </button>
-
         {% for class_no in ["6","7","8","9","10","11","12"] %}
             <button type="button"
                     class="hr-class-tab active"
@@ -2402,7 +2396,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <div class="faculty-board-buttons">
 
         <button type="button"
-                class="faculty-board-tab active"
+                class="faculty-board-tab"
                 onclick="showFacultyBoard('CBSE', this)">
             CBSE
         </button>
@@ -2429,12 +2423,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     <!-- CLASS BUTTONS - SECOND ROW -->
     <div class="faculty-class-tabs" id="facultyClassTabs">
-
-        <button type="button"
-                class="faculty-class-tab active"
-                onclick="filterFacultyClass('all', this)">
-            All Classes
-        </button>
 
         {% for class_no in ["6","7","8","9","10","11","12"] %}
             <button type="button"
@@ -2526,18 +2514,70 @@ document.addEventListener("DOMContentLoaded", () => {
                                             <strong>Address:</strong>
                                             {{ faculty.address or "Not provided" }}
                                         </p>
-                                        <p><strong>Subjects:</strong>
-                                            {{ faculty.school_subjects | join(", ") }}
+                                        {% set ns_subjects = namespace(items=[]) %}
+
+                                        {% for subject_entry in faculty.school_subjects %}
+                                            {% set parts = subject_entry.split('|') %}
+                                        
+                                            {% if parts|length == 3
+                                                  and parts[0] == board
+                                                  and parts[1] == class_no %}
+                                        
+                                                {% set ns_subjects.items =
+                                                    ns_subjects.items + [parts[2]] %}
+                                        
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        <p>
+                                            <strong>Subjects:</strong>
+                                            {{ ns_subjects.items | join(", ") }}
                                         </p>
                                          <!-- FACULTY AVAILABILITY -->
+                                      <!-- FACULTY WEEKLY SCHEDULE -->
                                         <p><strong>Preferred Availability:</strong></p>
                                         
-                                        {% if faculty.availability_slots %}
+                                        {% if faculty.weekly_schedule %}
+                                        
                                             <div class="faculty-availability-list">
-                                                {% for slot in faculty.availability_slots %}
-                                                    <span class="availability-tag">{{ slot }}</span>
+                                        
+                                                {% for schedule in faculty.weekly_schedule %}
+                                        
+                                                    <div style="
+                                                        margin:6px 0;
+                                                        padding:8px;
+                                                        background:#f1f5f9;
+                                                        border-radius:7px;
+                                                    ">
+                                        
+                                                        {% if schedule.board %}
+                                                            <strong>
+                                                                {{ schedule.board }} -
+                                                                Class {{ schedule.class }}
+                                                            </strong>
+                                                            <br>
+                                                        {% endif %}
+                                        
+                                                        <strong>{{ schedule.subject }}</strong>
+                                        
+                                                        {% for day, times in schedule.days.items() %}
+                                                            <div style="margin-top:4px;">
+                                                                <strong>{{ day }}:</strong>
+                                        
+                                                                {% for time in times %}
+                                                                    <span class="availability-tag">
+                                                                        {{ time }}
+                                                                    </span>
+                                                                {% endfor %}
+                                                            </div>
+                                                        {% endfor %}
+                                        
+                                                    </div>
+                                        
                                                 {% endfor %}
+                                        
                                             </div>
+                                        
                                         {% else %}
                                             <p>Not specified</p>
                                         {% endif %}
@@ -2747,41 +2787,60 @@ function closeFacultyDeleteModal() {
 }
 function filterFacultyClass(selectedClass, clickedButton) {
 
+    // Get currently selected board panel
     const activePanel = Array.from(
         document.querySelectorAll(".faculty-board-panel")
     ).find(panel => panel.style.display === "block");
 
-    if (!activePanel) return;
+    if (!activePanel) {
+        return;
+    }
 
+    // Hide all class groups first
     activePanel.querySelectorAll(".faculty-group").forEach(group => {
-
-        if (
-            selectedClass === "all" ||
-            group.dataset.class === selectedClass
-        ) {
-            group.style.display = "block";
-        } else {
-            group.style.display = "none";
-        }
-
+        group.style.display = "none";
     });
 
+    // Show only selected class
+    const selectedGroup = activePanel.querySelector(
+        '.faculty-group[data-class="' + selectedClass + '"]'
+    );
+
+    if (selectedGroup) {
+        selectedGroup.style.display = "block";
+    }
+
+    // Reset class button active states
     document.querySelectorAll(".faculty-class-tab").forEach(button => {
         button.classList.remove("active");
     });
 
+    // Activate clicked class only
     clickedButton.classList.add("active");
 }
 function showFacultyBoard(board, clickedButton) {
 
+    // Hide all board panels
     document.querySelectorAll(".faculty-board-panel").forEach(panel => {
         panel.style.display = "none";
+
+        // Hide every class group until a class is selected
+        panel.querySelectorAll(".faculty-group").forEach(group => {
+            group.style.display = "none";
+        });
     });
 
+    // Remove active state from all board buttons
     document.querySelectorAll(".faculty-board-tab").forEach(button => {
         button.classList.remove("active");
     });
 
+    // Remove active state from all class buttons
+    document.querySelectorAll(".faculty-class-tab").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    // Show selected board panel
     const selectedPanel = document.getElementById(
         "faculty-board-" + board
     );
@@ -2790,6 +2849,7 @@ function showFacultyBoard(board, clickedButton) {
         selectedPanel.style.display = "block";
     }
 
+    // Activate selected board button
     clickedButton.classList.add("active");
 }
 // Reset class filter to All Classes
@@ -2800,16 +2860,7 @@ const allClassesButton = document.querySelector(
 if (allClassesButton) {
     filterFacultyClass("all", allClassesButton);
 }
-// Default board
-document.addEventListener("DOMContentLoaded", function () {
-    const defaultButton = document.querySelector(
-        ".faculty-board-tab"
-    );
 
-    if (defaultButton) {
-        showFacultyBoard("CBSE", defaultButton);
-    }
-});
 let selectedHRBoard = "CBSE";
 let selectedHRClass = "all";
 
