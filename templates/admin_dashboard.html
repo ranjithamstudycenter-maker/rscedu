@@ -857,19 +857,19 @@ iframe{
         </button>
 
         <button type="button"
-                class="faculty-board-tab"
+                class="hr-board-tab"
                 onclick="showHRBoard('Matric', this)">    
             Matric
         </button>
 
         <button type="button"
-                class="faculty-board-tab"
+                class="hr-board-tab"
                 onclick="showHRBoard('ICSE', this)">    
             ICSE
         </button>
 
         <button type="button"
-                class="faculty-board-tab"
+                class="hr-board-tab"
                 onclick="showHRBoard('IGCSE', this)">
             IGCSE
         </button>
@@ -881,7 +881,7 @@ iframe{
 
         {% for class_no in ["6","7","8","9","10","11","12"] %}
             <button type="button"
-                    class="hr-class-tab active"
+                    class="hr-class-tab {% if class_no == '6' %}active{% endif %}"
                     onclick="filterHRClass('{{ class_no }}', this)">
                 Class {{ class_no }}
             </button>
@@ -1007,7 +1007,18 @@ iframe{
             {% endfor %}
         
         </div>
-
+    <p id="hrNoFacultyMessage"
+           style="
+               display:none;
+               text-align:center;
+               color:#64748b;
+               padding:25px;
+               font-size:14px;
+               background:#ffffff;
+               border-radius:12px;
+               margin-top:15px;
+           ">
+        </p>
     <div class="faculty-box" style="display:none;">
 
         {% for data in hr_faculty %}
@@ -2876,29 +2887,50 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 let selectedHRBoard = "CBSE";
-let selectedHRClass = "all";
-
+let selectedHRClass = "6";
 function filterHRFaculty() {
 
-    document.querySelectorAll("#hrFacultyGrid .faculty-hr-card")
-        .forEach(card => {
+    const cards = document.querySelectorAll(
+        "#hrFacultyGrid .faculty-hr-card"
+    );
 
-            const board = card.dataset.board;
-            const className = card.dataset.class;
+    let visibleCount = 0;
 
-            const boardMatch =
-                selectedHRBoard === "all" ||
-                board === selectedHRBoard;
+    cards.forEach(card => {
 
-            const classMatch =
-                selectedHRClass === "all" ||
-                className === selectedHRClass;
+        const board = card.dataset.board;
+        const className = card.dataset.class;
 
-            card.style.display =
-                boardMatch && classMatch ? "block" : "none";
-        });
+        const boardMatch = board === selectedHRBoard;
+        const classMatch = className === selectedHRClass;
+
+        const shouldShow = boardMatch && classMatch;
+
+        card.style.display = shouldShow ? "block" : "none";
+
+        if (shouldShow) {
+            visibleCount++;
+        }
+    });
+
+    const message = document.getElementById("hrNoFacultyMessage");
+
+    if (message) {
+
+        if (visibleCount === 0) {
+            message.textContent =
+                "No approved faculty assignments for "
+                + selectedHRBoard
+                + " – Class "
+                + selectedHRClass + ".";
+
+            message.style.display = "block";
+
+        } else {
+            message.style.display = "none";
+        }
+    }
 }
-
 function showHRBoard(board, clickedButton) {
 
     selectedHRBoard = board;
@@ -2922,7 +2954,15 @@ function filterHRClass(className, clickedButton) {
 
     filterHRFaculty();
 }
+// INITIAL HR FILTER: CBSE + CLASS 6
+document.addEventListener("DOMContentLoaded", function () {
 
+    selectedHRBoard = "CBSE";
+    selectedHRClass = "6";
+
+    filterHRFaculty();
+
+});
 </script>
 
 </body>
