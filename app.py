@@ -6512,13 +6512,23 @@ def review_faculty_application(application_id):
         # SEND FACULTY APPROVAL / REJECTION EMAIL
         # -----------------------------------------
 
-        send_faculty_review_email(
-            faculty_id=faculty_id,
-            full_name=full_name,
-            email=faculty_email,
-            status="Approved" if action == "approve" else "Rejected",
-            rejection_reason=rejection_reason
-        )
+                # Save approval / rejection permanently first
+        conn.commit()
+
+        # Send notification email separately
+        try:
+            send_faculty_review_email(
+                faculty_id=faculty_id,
+                full_name=full_name,
+                email=faculty_email,
+                status="Approved" if action == "approve" else "Rejected",
+                rejection_reason=rejection_reason
+            )
+
+        except Exception:
+            app.logger.exception(
+                "Faculty review email could not be sent."
+            )
 
         return redirect(
             url_for("admin_dashboard") +
@@ -9843,6 +9853,7 @@ def admin_dashboard():
                 school_subjects,
                 engineering_subjects,
                 availability_slots,
+                weekly_schedule,
                 course_suggestion,
                 photo_filename,
                 photo_path,
@@ -9862,7 +9873,8 @@ def admin_dashboard():
                 "school_classes",
                 "school_subjects",
                 "engineering_subjects",
-                "availability_slots"
+                "availability_slots",
+                "weekly_schedule"
             ]:
                 try:
                     faculty[field] = json.loads(
