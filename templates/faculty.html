@@ -359,11 +359,26 @@
     }
 
     .faculty-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    width: 100%;
+    align-items: stretch;
+}
+/* Tablet */
+@media (max-width: 1024px) {
+    .faculty-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
+/* Mobile */
+@media (max-width: 600px) {
+    .faculty-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+}
 .faculty-card {
     display: flex;
     flex-direction: row;
@@ -386,19 +401,24 @@
     transform: translateY(-2px);
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
 }
+/* Faculty Details */
 .faculty-details {
-    flex: 1;
+    width: 100%;
     min-width: 0;
 }
 
+
+/* Faculty Profile Photo */
 .faculty-photo-wrapper {
-    width: 115px;
-    min-width: 115px;
+    width: 100%;
+    height: 150px;
     display: flex;
     justify-content: center;
     align-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #f8fafc;
 }
-
 .faculty-assignments {
     margin-top: 12px;
     padding-top: 10px;
@@ -412,28 +432,13 @@
     text-align: left;
 }
 
-@media(max-width:600px) {
-    .faculty-photo-wrapper {
-        width: 85px;
-        min-width: 85px;
+@media (max-width: 600px) {
+    .faculty-photo-wrapper,
+    .faculty-photo {
+        height: 180px;
     }
 }
-.faculty-photo,
-.faculty-avatar {
-    width: 115px;
-    min-width: 115px;
-    height: 135px;
-    border-radius: 10px;
-    object-fit: cover;
-    margin: 0;
-    border: 2px solid #dbeafe;
-}
-    .faculty-avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-    .faculty-card h3 {
+.faculty-card h3 {
     margin: 0 0 8px;
     color: #1e293b;
     font-size: 19px;
@@ -521,13 +526,13 @@
 }
 
 .faculty-photo {
-    width: 110px;
-    height: 110px;
-    border-radius: 50%;
+    width: 100%;
+    height: 150px;
     object-fit: cover;
+    object-position: center top;
     display: block;
-    margin: 0 auto 18px;
-    border: 3px solid #dbeafe;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
 }
 
 .subject-tag {
@@ -633,6 +638,23 @@
     .faculty-class-tab {
         padding: 7px 11px;
     }
+}
+/* Hide duplicate board and class headings */
+.board-heading,
+.class-heading {
+    display: none !important;
+}
+
+/* Remove unnecessary section spacing */
+.board-section,
+.class-section {
+    margin: 0;
+    padding: 0;
+}
+
+/* Faculty card grid spacing */
+.faculty-grid {
+    margin-top: 15px;
 }
 </style>
 <body>
@@ -747,85 +769,57 @@
 
             <div class="faculty-grid">
 
-                {% for faculty in class_group.faculties %}
-
-                <div class="faculty-card">
-
-                    <div class="faculty-details">
-                    
-                        <h3>{{ faculty.full_name }}</h3>
-                    
-                        <p>{{ faculty.qualification }}</p>
-                    
-                        <p>
-                            <strong>Experience:</strong>
-                            {{ faculty.experience or 0 }} years
-                        </p>
-                    
-                        {% if faculty.institution %}
-                            <p>{{ faculty.institution }}</p>
-                        {% endif %}
-                    
-                        <div class="faculty-assignments">
-                            <h4>Teaching Subjects</h4>
-                    
+            {% for faculty in class_group.faculties %}
+            
+            <div class="faculty-card">
+            
+                <div class="faculty-photo-wrapper">
+            
+                    <img
+                        src="{{ url_for('public_faculty_photo',
+                                        faculty_id=faculty.faculty_id) }}"
+                        alt="{{ faculty.full_name }}"
+                        class="faculty-photo"
+                        onerror="this.style.display='none';"
+                    >
+            
+                </div>
+            
+                <div class="faculty-details">
+            
+                    <h3>{{ faculty.full_name }}</h3>
+            
+                    <p class="faculty-experience">
+                        Experience: {{ faculty.experience or 0 }} years
+                    </p>
+            
+                    <div class="faculty-rating">
+                        {% for star in range(1, 6) %}
+                            <span class="rating-star">★</span>
+                        {% endfor %}
+                        <span class="rating-value">Rating pending</span>
+                    </div>
+            
+                    <div class="faculty-subjects">
+            
+                        <strong>Subjects</strong>
+            
+                        <div class="subject-list">
                             {% for subject in faculty.subjects %}
                                 <span class="subject-tag">
                                     {{ subject }}
                                 </span>
                             {% endfor %}
                         </div>
-                    
+            
                     </div>
-                    
-                    <div class="faculty-photo-wrapper">
-                    
-                        <img
-                            src="{{ url_for(
-                                'public_faculty_photo',
-                                faculty_id=faculty.faculty_id
-                            ) }}"
-                            alt="{{ faculty.full_name }}"
-                            class="faculty-photo"
-                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                        >
-                    
-                        <div class="faculty-avatar" style="display:none;">
-                            {{ faculty.full_name[0]|upper }}
-                        </div>
-                    
-                    </div>
-
-                    
-                    </div>
-                    
-                    <div class="faculty-photo-wrapper">
-                    
-                        <img
-                            src="{{ url_for(
-                                'public_faculty_photo',
-                                faculty_id=faculty.faculty_id
-                            ) }}"
-                            alt="{{ faculty.full_name }}"
-                            class="faculty-photo"
-                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                        >
-                    
-                        <div class="faculty-avatar" style="display:none;">
-                            {{ faculty.full_name[0]|upper }}
-                        </div>
-
-
+            
                 </div>
-
-                {% endfor %}
-
+            
             </div>
-
-        </div>
-
-        {% endfor %}
-
+            
+            {% endfor %}
+            </div>
     </section>
 
     {% endfor %}
