@@ -3050,8 +3050,36 @@ def get_user(phone):
 
 
 def available_seats(course):
-    d = seat_data.get(course, {"total": 30, "booked": 0})
-    return d["total"] - d["booked"]
+
+    TOTAL_SEATS = 30
+
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    c = conn.cursor()
+
+    try:
+        today = (
+            datetime.utcnow() + timedelta(hours=5, minutes=30)
+        ).date().isoformat()
+
+        c.execute("""
+            SELECT COUNT(*)
+            FROM students
+            WHERE course = ?
+              AND enrolled = 1
+              AND (
+                    plan_end_date IS NULL
+                    OR TRIM(plan_end_date) = ''
+                    OR date(plan_end_date, '+5 days') IS NULL
+                    OR date(plan_end_date, '+5 days') >= date(?)
+              )
+        """, (course, today))
+
+        booked = c.fetchone()[0]
+
+        return max(0, TOTAL_SEATS - booked)
+
+    finally:
+        conn.close()
 
 # -------------------- AUTH: OTP --------------------
 
@@ -3069,6 +3097,28 @@ def save_user():
             "error": "Name, phone and course are required."
         }), 400
 
+        # Check seat availability only for new students
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    c = conn.cursor()
+
+    try:
+        c.execute("""
+            SELECT enrolled
+            FROM students
+            WHERE phone = ? AND course = ?
+        """, (phone, course))
+
+        existing_student = c.fetchone()
+
+        # Existing student can continue without taking a new seat.
+        # Only a new student needs an available seat.
+        if not existing_student and available_seats(course) <= 0:
+            return jsonify({
+                "error": "Seats are full for this class."
+            }), 403
+
+    finally:
+        conn.close()
     session["phone"] = phone
 
     conn = sqlite3.connect(DB_PATH, timeout=30)
@@ -3631,13 +3681,16 @@ def force_https():
 
 @app.route("/api/seat-count")
 def seat_count():
-    """Return available seats for all courses."""
+    """Return database-based available seats for all courses."""
+
     result = {}
-    for course, d in seat_data.items():
+
+    for course in seat_data:
         result[course] = {
-            "available": d["total"] - d["booked"],
-            "total": d["total"]
+            "available": available_seats(course),
+            "total": 30
         }
+
     return jsonify(result)
 
 # -------------------- ENROLL + PAYMENT --------------------
@@ -3743,42 +3796,54 @@ def create_order():
 
             if enrolled:
                 if not plan_end_date:
-                conn.close()
-                return jsonify({
-                    "error": "Monthly package expiry date not found."
-                }), 400
+                    conn.close()
+                    return jsonify({
+                        "error": "Monthly package expiry date not found."
+                    }), 400
             
             package_end = datetime.strptime(
                 plan_end_date, "%Y-%m-%d"
             ).date()
             
-            if datetime.now().date() < package_end:
-                conn.close()
-                return jsonify({
-                    "error": "Your current monthly plan is still active."
-                }), 403
+            today = datetime.now().date()
 
-                is_renewal = True
+                grace_end = package_end + timedelta(days=5)
 
-                # Verify feedback for the current plan cycle
-                c.execute("""
-                    SELECT 1
-                    FROM monthly_teacher_feedback
-                    WHERE phone=?
-                      AND course=?
-                      AND plan_cycle=?
-                    LIMIT 1
-                """, (
-                    phone,
-                    course,
-                    current_plan_cycle
-                ))
-
-                if not c.fetchone():
+                # Current package is still active
+                if today <= package_end:
                     conn.close()
                     return jsonify({
-                        "error": "Please submit teacher feedback before renewing."
+                        "error": "Your current monthly plan is still active."
                     }), 403
+
+                # Renewal allowed during 5-day grace period
+                elif today <= grace_end:
+
+                    is_renewal = True
+    
+                    # Verify feedback for the current plan cycle
+                    c.execute("""
+                        SELECT 1
+                        FROM monthly_teacher_feedback
+                        WHERE phone=?
+                          AND course=?
+                          AND plan_cycle=?
+                        LIMIT 1
+                    """, (
+                        phone,
+                        course,
+                        current_plan_cycle
+                    ))
+    
+                    if not c.fetchone():
+                        conn.close()
+                        return jsonify({
+                            "error": "Please submit teacher feedback before renewing."
+                        }), 403
+                # Grace period expired: treat as a new enrolment
+                else:
+                    is_renewal = False
+                    current_plan_cycle += 1
 
         # Seat check only for new enrolments
         if not is_renewal and available_seats(course) <= 0:
@@ -3954,6 +4019,36 @@ def payment_success_api():
     c = conn.cursor()
 
     try:
+        # Lock database before final seat validation
+        c.execute("BEGIN IMMEDIATE")
+    
+        if not is_renewal:
+    
+            today = (
+                datetime.utcnow() + timedelta(hours=5, minutes=30)
+            ).date().isoformat()
+    
+            c.execute("""
+                SELECT COUNT(*)
+                FROM students
+                WHERE course = ?
+                  AND enrolled = 1
+                  AND (
+                        plan_end_date IS NULL
+                        OR TRIM(plan_end_date) = ''
+                        OR date(plan_end_date, '+5 days') IS NULL
+                        OR date(plan_end_date, '+5 days') >= date(?)
+                  )
+            """, (course, today))
+    
+            booked_seats = c.fetchone()[0]
+    
+            if booked_seats >= 30:
+                conn.rollback()
+                return jsonify({
+                    "error": "All 30 seats are occupied. Please contact the study center."
+                }), 409
+        
         c.execute("""
             SELECT enrolled, hours_used, max_hours, plan_cycle, plan_end_date
             FROM students
@@ -3961,6 +4056,9 @@ def payment_success_api():
         """, (phone, course))
 
         student = c.fetchone()
+        today = (
+            datetime.utcnow() + timedelta(hours=5, minutes=30)
+        ).date()
 
         if is_renewal:
 
@@ -3977,7 +4075,7 @@ def payment_success_api():
                     "error": "This payment order belongs to an old plan cycle."
                 }), 409
 
-           if not enrolled or not plan_end_date:
+            if not enrolled or not plan_end_date:
                 return jsonify({
                     "error": "Current monthly plan details are missing."
                 }), 403
@@ -3985,10 +4083,15 @@ def payment_success_api():
             package_end = datetime.strptime(
                 plan_end_date, "%Y-%m-%d"
             ).date()
-            
-            if datetime.now().date() < package_end:
+            grace_end = package_end + timedelta(days=5)
+            if today <= package_end:
                 return jsonify({
                     "error": "Current monthly plan is not yet expired."
+                }), 403
+
+            if today > grace_end:
+                return jsonify({
+                    "error": "Renewal grace period has expired."
                 }), 403
 
             c.execute("""
@@ -4006,9 +4109,27 @@ def payment_success_api():
                 }), 403
 
         elif student and student[0]:
-            return jsonify({
-                "error": "An active enrolment already exists."
-            }), 409
+
+            # Existing enrolled student can start a new enrolment
+            # only after the complete 5-day grace period.
+
+            plan_end_date = student[4]
+
+            if not plan_end_date:
+                return jsonify({
+                    "error": "Existing package expiry date is missing."
+                }), 403
+
+            package_end = datetime.strptime(
+                plan_end_date, "%Y-%m-%d"
+            ).date()
+
+            grace_end = package_end + timedelta(days=5)
+
+            if today <= grace_end:
+                return jsonify({
+                    "error": "Existing seat is still reserved. Please renew within the grace period."
+                }), 403
 
     except Exception as e:
         print("PAYMENT CYCLE VALIDATION ERROR:", e)
@@ -4019,6 +4140,14 @@ def payment_success_api():
 
     finally:
         conn.close()
+    # ==========================================
+    # FINAL SEAT AVAILABILITY CHECK
+    # ==========================================
+    
+    if not is_renewal and available_seats(course) <= 0:
+        return jsonify({
+            "error": "All 30 seats are currently occupied. Please contact the study center."
+        }), 409
     user = get_user(phone)
   
    # ==========================================
