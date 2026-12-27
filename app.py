@@ -5169,7 +5169,7 @@ if enrolled:
 
         package_expired = today_ist > end_date
 
-    if hours_used >= max_hours or package_expired:
+    if package_expired:
 
         conn.close()
 
