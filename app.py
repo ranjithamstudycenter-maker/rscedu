@@ -2816,6 +2816,62 @@ price_per_hour = {
 }
 classes_per_month = 12  # 3 days/week * 4 weeks
 
+
+# ==========================================
+# COMMON WEEK-WISE MONTHLY FEE CALCULATION
+# ==========================================
+
+def get_monthly_fee_details(course, today=None):
+
+    if course not in price_per_hour:
+        raise ValueError("Invalid course")
+
+    # Indian Standard Time
+    if today is None:
+        today = datetime.utcnow() + timedelta(hours=5, minutes=30)
+
+    joining_day = today.day
+
+    # Full monthly package amount
+    full_monthly_fee = (
+        price_per_hour[course] * classes_per_month
+    )
+
+    # Week-wise remaining classes
+    if 1 <= joining_day <= 7:
+        remaining_classes = 12
+
+    elif 8 <= joining_day <= 14:
+        remaining_classes = 9
+
+    elif 15 <= joining_day <= 21:
+        remaining_classes = 6
+
+    elif 22 <= joining_day <= 24:
+        remaining_classes = 3
+
+    else:
+        # 25th onwards: next month's package
+        remaining_classes = 12
+
+    fee_per_class = (
+        full_monthly_fee / classes_per_month
+    )
+
+    payable_amount = round(
+        fee_per_class * remaining_classes
+    )
+
+    return {
+        "course": course,
+        "joining_day": joining_day,
+        "remaining_classes": remaining_classes,
+        "full_monthly_fee": full_monthly_fee,
+        "payable_amount": payable_amount,
+        "next_month_package": joining_day >= 25
+    }
+
+
 # -------------------- HELPERS --------------------
 # =====================================================
 # ANONYMOUS PRACTICE ID
@@ -3527,20 +3583,51 @@ def seat_count():
 
 # -------------------- ENROLL + PAYMENT --------------------
 
+
 @app.route("/api/enroll-info")
 def enroll_info():
-    """Return price info for a course."""
-    course = request.args.get("course")
-    if course not in price_per_hour:
-        return jsonify({"error": "Invalid course"}), 400
+    """Return week-wise monthly package fee."""
 
-    monthly = price_per_hour[course] * classes_per_month
-    return jsonify({
-        "course": course,
-        "monthly_amount": monthly,
-        "classes_per_month": classes_per_month,
-        
-    })
+    course = request.args.get("course")
+
+    if course not in price_per_hour:
+        return jsonify({
+            "error": "Invalid course"
+        }), 400
+
+    try:
+        fee_details = get_monthly_fee_details(course)
+
+        return jsonify({
+            "course": course,
+
+            # Amount to be displayed for payment
+            "monthly_amount": fee_details["payable_amount"],
+
+            # Original full 12-class package amount
+            "full_monthly_amount": fee_details["full_monthly_fee"],
+
+            "classes_per_month": classes_per_month,
+
+            "remaining_classes": fee_details["remaining_classes"],
+
+            "joining_day": fee_details["joining_day"],
+
+            "next_month_package": fee_details["next_month_package"],
+
+            "fee_per_class": round(
+                fee_details["full_monthly_fee"] / classes_per_month
+            )
+        })
+
+    except Exception as e:
+
+        print("ENROLL INFO ERROR:", str(e))
+
+        return jsonify({
+            "error": "Unable to calculate monthly fee."
+        }), 500
+
 
 
 @app.route("/api/create-order", methods=["POST"])
