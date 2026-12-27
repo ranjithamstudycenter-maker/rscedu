@@ -203,7 +203,25 @@ def init_db():
         """)
     except sqlite3.OperationalError:
         pass
-
+    # ==========================================
+    # MONTHLY PACKAGE DATE MIGRATION
+    # ==========================================
+    
+    try:
+        c.execute("""
+            ALTER TABLE students
+            ADD COLUMN plan_start_date TEXT
+        """)
+    except sqlite3.OperationalError:
+        pass
+    
+    try:
+        c.execute("""
+            ALTER TABLE students
+            ADD COLUMN plan_end_date TEXT
+        """)
+    except sqlite3.OperationalError:
+        pass
     # Store one feedback per student per monthly plan
     c.execute("""
         CREATE TABLE IF NOT EXISTS monthly_teacher_feedback (
@@ -3752,12 +3770,35 @@ def create_order():
 
     conn.close()
 
-   # 50% OFF for first 10 students
+    # ==========================================
+    # WEEK-WISE MONTHLY FEE + EXISTING DISCOUNT
+    # ==========================================
+    
+    fee_details = get_monthly_fee_details(course)
+    
+    if is_renewal:
+        # Renewal always uses full monthly package
+        base_amount = fee_details["full_monthly_fee"]
+        package_classes = classes_per_month
+    
+    else:
+        # New enrolment uses week-wise fee
+        base_amount = fee_details["payable_amount"]
+        package_classes = fee_details["remaining_classes"]
+    
+    # Existing 50% discount for first 10 students
     booked = seat_data.get(course, {}).get("booked", 0)
     discount = booked < 10
-    base_amount = price_per_hour[course] * classes_per_month
+    
     amount = int(base_amount * 0.5) if discount else base_amount
+    
     discount_applied = discount
+    
+    # Store package details for payment-success processing
+    session["pending_package_classes"] = package_classes
+    session["pending_package_month"] = fee_details["package_month"]
+    session["pending_package_start_date"] = fee_details["package_start_date"]
+    session["pending_package_end_date"] = fee_details["package_end_date"]
 
 
     try:
@@ -3919,83 +3960,110 @@ def payment_success_api():
         conn.close()
     user = get_user(phone)
   
-       # ==========================================
-    # ACTIVATE NEXT MONTHLY PLAN
-    # ==========================================
+   # ==========================================
+# ACTIVATE MONTHLY PLAN WITH PACKAGE DATES
+# ==========================================
 
-    new_plan_cycle = (
-        int(pending_cycle) + 1
-        if is_renewal
-        else int(pending_cycle)
-    )
+new_plan_cycle = (
+    int(pending_cycle) + 1
+    if is_renewal
+    else int(pending_cycle)
+)
 
-    user["enrolled"][course] = True
-    user["hours_used"][course] = 0
-    user["max_hours"][course] = classes_per_month
+# Get package details saved during create-order
+package_classes = session.get("pending_package_classes")
+package_start_date = session.get("pending_package_start_date")
+package_end_date = session.get("pending_package_end_date")
 
-    conn = sqlite3.connect(DB_PATH, timeout=30)
-    c = conn.cursor()
+if (
+    package_classes not in (3, 6, 9, 12)
+    or not package_start_date
+    or not package_end_date
+):
+    return jsonify({
+        "error": "Monthly package details are missing."
+    }), 400
 
-    try:
+user["enrolled"][course] = True
+user["hours_used"][course] = 0
+user["max_hours"][course] = package_classes
+
+conn = sqlite3.connect(DB_PATH, timeout=30)
+c = conn.cursor()
+
+try:
+
+    c.execute("""
+        UPDATE students
+        SET name=?,
+            demo_done=1,
+            enrolled=1,
+            hours_used=0,
+            max_hours=?,
+            payment_amount=?,
+            plan_cycle=?,
+            plan_start_date=?,
+            plan_end_date=?,
+            last_updated=?
+        WHERE phone=? AND course=?
+    """, (
+        user.get("name", ""),
+        package_classes,
+        amount,
+        new_plan_cycle,
+        package_start_date,
+        package_end_date,
+        datetime.now().strftime("%Y-%m-%d %H:%M"),
+        phone,
+        course
+    ))
+
+    # Insert only if student record does not exist
+    if c.rowcount == 0:
 
         c.execute("""
-            UPDATE students
-            SET name=?,
-                demo_done=1,
-                enrolled=1,
-                hours_used=0,
-                max_hours=?,
-                payment_amount=?,
-                plan_cycle=?,
-                last_updated=?
-            WHERE phone=? AND course=?
-        """, (
-            user.get("name", ""),
-            classes_per_month,
-            amount,
-            new_plan_cycle,
-            datetime.now().strftime("%Y-%m-%d %H:%M"),
-            phone,
-            course
-        ))
-
-        # Insert only if student record does not exist
-        if c.rowcount == 0:
-
-            c.execute("""
-                INSERT INTO students (
-                    phone, course, name,
-                    demo_done, enrolled,
-                    hours_used, max_hours,
-                    payment_amount, plan_cycle,
-                    last_updated
-                )
-                VALUES (?, ?, ?, 1, 1, 0, ?, ?, ?, ?)
-            """, (
+            INSERT INTO students (
                 phone,
                 course,
-                user.get("name", ""),
-                classes_per_month,
-                amount,
-                new_plan_cycle,
-                datetime.now().strftime("%Y-%m-%d %H:%M")
-            ))
+                name,
+                demo_done,
+                enrolled,
+                hours_used,
+                max_hours,
+                payment_amount,
+                plan_cycle,
+                plan_start_date,
+                plan_end_date,
+                last_updated
+            )
+            VALUES (?, ?, ?, 1, 1, 0, ?, ?, ?, ?, ?, ?)
+        """, (
+            phone,
+            course,
+            user.get("name", ""),
+            package_classes,
+            amount,
+            new_plan_cycle,
+            package_start_date,
+            package_end_date,
+            datetime.now().strftime("%Y-%m-%d %H:%M")
+        ))
 
-        conn.commit()
+    conn.commit()
 
-        user["plan_cycle"][course] = new_plan_cycle
+    user["plan_cycle"][course] = new_plan_cycle
 
-    except Exception as e:
+except Exception as e:
 
-        conn.rollback()
-        print("MONTHLY PLAN UPDATE ERROR:", e)
+    conn.rollback()
+    print("MONTHLY PLAN UPDATE ERROR:", e)
 
-        return jsonify({
-            "error": "Unable to activate monthly plan."
-        }), 500
+    return jsonify({
+        "error": "Unable to activate monthly plan."
+    }), 500
 
-    finally:
-        conn.close()
+finally:
+    conn.close()
 
         # ==========================================
     # NOTIFY FACULTY AFTER SUCCESSFUL ENROLMENT
@@ -5069,24 +5137,47 @@ def join_class_api():
 
 
     # =================================
-    # ENROLLED HOURS CHECK
-    # =================================
+# ENROLLED HOURS + MONTH-END CHECK
+# =================================
 
-    if enrolled:
+if enrolled:
 
-        hours_used = user["hours_used"].get(course, 0)
-        max_hours  = user["max_hours"].get(course, classes_per_month)
+    hours_used = user["hours_used"].get(course, 0)
+    max_hours = user["max_hours"].get(course, classes_per_month)
 
-        if hours_used >= max_hours:
+    c.execute("""
+        SELECT plan_end_date
+        FROM students
+        WHERE phone=? AND course=?
+    """, (phone, course))
 
-            conn.close()
+    date_row = c.fetchone()
 
-            return jsonify({
-                "completed": True,
-                "show_feedback": True,
-                "error": "Plan completed. Please re-enroll."
-            }), 403
+    plan_end_date = date_row[0] if date_row else None
 
+    # Indian Standard Time
+    today_ist = (
+        datetime.utcnow() + timedelta(hours=5, minutes=30)
+    ).date()
+
+    package_expired = False
+
+    if plan_end_date:
+        end_date = datetime.strptime(
+            plan_end_date, "%Y-%m-%d"
+        ).date()
+
+        package_expired = today_ist > end_date
+
+    if hours_used >= max_hours or package_expired:
+
+        conn.close()
+
+        return jsonify({
+            "completed": True,
+            "show_feedback": True,
+            "error": "Monthly package completed. Please submit feedback."
+        }), 403
        # =================================
     # CHECK LIVE CLASS FIRST
     # =================================
