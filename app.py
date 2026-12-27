@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, session, send_from_
 import uuid
 import os
 import razorpay
+import calendar
 import zipfile
 import hmac
 import hashlib
@@ -2821,6 +2822,10 @@ classes_per_month = 12  # 3 days/week * 4 weeks
 # COMMON WEEK-WISE MONTHLY FEE CALCULATION
 # ==========================================
 
+# ==========================================
+# COMMON WEEK-WISE MONTHLY FEE CALCULATION
+# ==========================================
+
 def get_monthly_fee_details(course, today=None):
 
     if course not in price_per_hour:
@@ -2832,12 +2837,11 @@ def get_monthly_fee_details(course, today=None):
 
     joining_day = today.day
 
-    # Full monthly package amount
     full_monthly_fee = (
         price_per_hour[course] * classes_per_month
     )
 
-    # Week-wise remaining classes
+    # Fixed week-wise fee calculation
     if 1 <= joining_day <= 7:
         remaining_classes = 12
 
@@ -2851,15 +2855,37 @@ def get_monthly_fee_details(course, today=None):
         remaining_classes = 3
 
     else:
-        # 25th onwards: next month's package
         remaining_classes = 12
 
-    fee_per_class = (
-        full_monthly_fee / classes_per_month
-    )
+    fee_per_class = full_monthly_fee / classes_per_month
 
     payable_amount = round(
         fee_per_class * remaining_classes
+    )
+
+    # Determine applicable package month
+    package_month = today.replace(day=1)
+
+    if joining_day >= 25:
+
+        if package_month.month == 12:
+            package_month = package_month.replace(
+                year=package_month.year + 1,
+                month=1
+            )
+        else:
+            package_month = package_month.replace(
+                month=package_month.month + 1
+            )
+
+    # Automatically calculate actual month-end date
+    last_day = calendar.monthrange(
+        package_month.year,
+        package_month.month
+    )[1]
+
+    package_end_date = package_month.replace(
+        day=last_day
     )
 
     return {
@@ -2868,9 +2894,11 @@ def get_monthly_fee_details(course, today=None):
         "remaining_classes": remaining_classes,
         "full_monthly_fee": full_monthly_fee,
         "payable_amount": payable_amount,
-        "next_month_package": joining_day >= 25
+        "next_month_package": joining_day >= 25,
+        "package_month": package_month.strftime("%Y-%m"),
+        "package_start_date": package_month.strftime("%Y-%m-%d"),
+        "package_end_date": package_end_date.strftime("%Y-%m-%d")
     }
-
 
 # -------------------- HELPERS --------------------
 # =====================================================
@@ -3601,10 +3629,8 @@ def enroll_info():
         return jsonify({
             "course": course,
 
-            # Amount to be displayed for payment
             "monthly_amount": fee_details["payable_amount"],
 
-            # Original full 12-class package amount
             "full_monthly_amount": fee_details["full_monthly_fee"],
 
             "classes_per_month": classes_per_month,
@@ -3617,7 +3643,13 @@ def enroll_info():
 
             "fee_per_class": round(
                 fee_details["full_monthly_fee"] / classes_per_month
-            )
+            ),
+
+            "package_month": fee_details["package_month"],
+
+            "package_start_date": fee_details["package_start_date"],
+
+            "package_end_date": fee_details["package_end_date"]
         })
 
     except Exception as e:
