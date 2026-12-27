@@ -2068,6 +2068,9 @@ const hoursUsed =
 const maxHours =
 (s.max_hours || {})[course] || CLASSES_PER_MONTH;
 
+const extraClassesUsed =
+    (s.extra_classes_used || {})[course] || 0;
+
 const planEndDate =
 (s.plan_end_dates || {})[course] || "";
 
@@ -2213,34 +2216,41 @@ if (joinBtn) {
 }
 
 
-/* HOURS */
+/* HOURS + EXTRA CLASSES */
 
-const hoursEl =
-document.getElementById(
-"hours-" + course
+const hoursEl = document.getElementById(
+    "hours-" + course
 );
 
-if(hoursEl){
+if (hoursEl) {
 
-if(enrolled && !planDone){
+    let displayText = "";
 
-hoursEl.textContent =
-"📚 "
-+
-(maxHours-hoursUsed)
-+
-" classes remaining";
+    if (enrolled && !planDone) {
 
-hoursEl.style.display =
-"block";
+        displayText =
+            "📚 " +
+            (maxHours - hoursUsed) +
+            " classes remaining";
 
-}
-else{
+    }
 
-hoursEl.style.display =
-"none";
+    if (extraClassesUsed > 0) {
 
-}
+        if (displayText !== "") {
+            displayText += "<br>";
+        }
+
+        displayText +=
+            "➕ Extra Classes: " +
+            extraClassesUsed +
+            " (Added to next month fee)";
+
+    }
+
+    hoursEl.innerHTML = displayText;
+    hoursEl.style.display =
+        displayText ? "block" : "none";
 
 }
 
