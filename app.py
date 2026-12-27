@@ -3881,6 +3881,8 @@ def create_order():
         "name": name,
         "course": course,
         "discount_applied": discount_applied,
+        "extra_class_fee": extra_class_fee,
+        "extra_classes": extra_classes_used if is_renewal else 0,
         "original_amount": base_amount * 100
 
     })
