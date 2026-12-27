@@ -222,6 +222,17 @@ def init_db():
         """)
     except sqlite3.OperationalError:
         pass
+    # ==========================================
+    # EXTRA CLASS COUNT MIGRATION
+    # ==========================================
+    
+    try:
+        c.execute("""
+            ALTER TABLE students
+            ADD COLUMN extra_classes_used INTEGER DEFAULT 0
+        """)
+    except sqlite3.OperationalError:
+        pass
     # Store one feedback per student per monthly plan
     c.execute("""
         CREATE TABLE IF NOT EXISTS monthly_teacher_feedback (
@@ -2984,6 +2995,7 @@ def get_user(phone):
         "enrolled": {},
         "hours_used": {},
         "max_hours": {},
+        "extra_classes_used": {},
         "redemo_paid": {},
         "plan_cycle": {},
         "monthly_feedback_submitted": {},
@@ -2995,8 +3007,8 @@ def get_user(phone):
 
     c.execute("""
         SELECT course, demo_done, enrolled,
-               hours_used, max_hours, redemo_paid,
-               plan_cycle, name, otp_verified
+               hours_used, max_hours, extra_classes_used,
+               redemo_paid, plan_cycle, name, otp_verified
         FROM students
         WHERE phone=?
     """, (phone,))
@@ -3005,15 +3017,16 @@ def get_user(phone):
 
     for r in rows:
         course = r[0]
-        user["otp_verified"][course] = bool(r[8])
+        user["otp_verified"][course] = bool(r[9])
         
         user["demo_done"][course] = bool(r[1])
         user["enrolled"][course] = bool(r[2])
         user["hours_used"][course] = r[3]
         user["max_hours"][course] = r[4]
-        user["redemo_paid"][course] = bool(r[5])
-        user["plan_cycle"][course] = int(r[6] or 1)
-        user["name"] = r[7] or user["name"]
+        user["extra_classes_used"][course] = r[5]
+        user["redemo_paid"][course] = bool(r[6])
+        user["plan_cycle"][course] = int(r[7] or 1)
+        user["name"] = r[8] or user["name"]
 
     # Check whether feedback is submitted for current plan cycle
     for course, cycle in user["plan_cycle"].items():
@@ -3697,6 +3710,9 @@ def create_order():
         return jsonify({"error": "Invalid course"}), 400
 
     user = get_user(phone)
+    extra_classes_used = user.get(
+        "extra_classes_used", {}
+    ).get(course, 0)
 
     # Check demo done
     if not user["demo_done"].get(course) and not is_admin_phone(phone):
@@ -3802,6 +3818,31 @@ def create_order():
     amount = int(base_amount * 0.5) if discount else base_amount
     
     discount_applied = discount
+
+    # ==========================================
+    # EXTRA CLASS FEE - NEXT MONTH RENEWAL
+    # ==========================================
+    
+    extra_class_fee = 0
+    
+    if is_renewal and extra_classes_used > 0:
+    
+        extra_base_fee = (
+            extra_classes_used * price_per_hour[course]
+        )
+    
+        extra_class_fee = (
+            int(extra_base_fee * 0.5)
+            if discount
+            else extra_base_fee
+        )
+    
+        amount += extra_class_fee
+    
+    session["pending_extra_class_fee"] = extra_class_fee
+    session["pending_extra_classes"] = (
+        extra_classes_used if is_renewal else 0
+    )
     
     # Store package details for payment-success processing
     session["pending_package_classes"] = package_classes
@@ -4017,6 +4058,7 @@ try:
             demo_done=1,
             enrolled=1,
             hours_used=0,
+            extra_classes_used=0,
             max_hours=?,
             payment_amount=?,
             plan_cycle=?,
@@ -4151,8 +4193,10 @@ finally:
                 "%Y-%m-%d %H:%M:%S"
             )
 
-            month_key = datetime.now().strftime("%Y-%m")
-
+            month_key = session.get(
+                "pending_package_month",
+                datetime.now().strftime("%Y-%m")
+            )
             salary_conn = sqlite3.connect(
                 DB_PATH,
                 timeout=30
@@ -5588,6 +5632,7 @@ def student_status():
         
             "hours_used": user.get("hours_used", {}),
             "max_hours": user.get("max_hours", {}),
+            "extra_classes_used": user.get("extra_classes_used", {}),
 
             "plan_cycle": user.get("plan_cycle", {}),
             "plan_end_dates": plan_end_dates,
@@ -7180,7 +7225,8 @@ def finish_class_for_course(course, reason="automatic"):
                 otp_verified,
                 demo_allowed,
                 redemo_paid,
-                hours_used
+                hours_used,
+                max_hours
             FROM students
             WHERE course=?
               AND join_time IS NOT NULL
@@ -7201,7 +7247,8 @@ def finish_class_for_course(course, reason="automatic"):
                 otp_verified,
                 demo_allowed,
                 redemo_paid,
-                hours_used
+                hours_used,
+                max_hours
             ) = student
 
             attended_minutes = (
@@ -7267,16 +7314,31 @@ def finish_class_for_course(course, reason="automatic"):
             
             elif enrolled:
             
-                c.execute("""
-                    UPDATE students
-                    SET hours_used = COALESCE(hours_used, 0) + 1,
-                        last_updated = ?
-                    WHERE phone=? AND course=? AND enrolled=1
-                """, (
-                    updated_at,
-                    phone,
-                    course
-                ))
+                if (hours_used or 0) < (max_hours or 12):
+
+                    c.execute("""
+                        UPDATE students
+                        SET hours_used = COALESCE(hours_used, 0) + 1,
+                            last_updated = ?
+                        WHERE phone=? AND course=? AND enrolled=1
+                    """, (
+                        updated_at,
+                        phone,
+                        course
+                    ))
+                
+                else:
+                
+                    c.execute("""
+                        UPDATE students
+                        SET extra_classes_used = COALESCE(extra_classes_used, 0) + 1,
+                            last_updated = ?
+                        WHERE phone=? AND course=? AND enrolled=1
+                    """, (
+                        updated_at,
+                        phone,
+                        course
+                    ))
             
             # ==========================================
             # ORIGINAL FREE DEMO STUDENT
