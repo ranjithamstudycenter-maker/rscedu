@@ -2813,7 +2813,24 @@ async function payNow() {
     });
     const data = await res.json();
     if (data.error) { showMessage("❌ " + data.error); return; }
- 
+
+    // DISPLAY FINAL PAYMENT BREAKDOWN
+
+    const totalAmount = Math.round(data.amount / 100);
+    
+    let paymentBreakdown =
+        `<strong>Total Payable: ₹${totalAmount}</strong>`;
+    
+    if (data.extra_classes > 0) {
+    
+        paymentBreakdown +=
+            `<br>Extra Classes: ${data.extra_classes}` +
+            `<br>Extra Class Fee: ₹${data.extra_class_fee}`;
+    }
+    
+    document.getElementById("coursePrice").innerHTML =
+        paymentBreakdown;
+     
     const options = {
       key:         data.razorpay_key,
       amount:      data.amount,
