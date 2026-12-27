@@ -3714,7 +3714,7 @@ def create_order():
 
     try:
         c.execute("""
-            SELECT enrolled, hours_used, max_hours, plan_cycle
+            SELECT enrolled, hours_used, max_hours, plan_cycle, plan_end_date
             FROM students
             WHERE phone=? AND course=?
         """, (phone, course))
@@ -3722,16 +3722,25 @@ def create_order():
         student = c.fetchone()
 
         if student:
-            enrolled, hours_used, max_hours, plan_cycle = student
-
+            enrolled, hours_used, max_hours, plan_cycle, plan_end_date = student
             current_plan_cycle = int(plan_cycle or 1)
 
             if enrolled:
-                if hours_used < max_hours:
-                    conn.close()
-                    return jsonify({
-                        "error": "Your current monthly plan is still active."
-                    }), 403
+                if not plan_end_date:
+                conn.close()
+                return jsonify({
+                    "error": "Monthly package expiry date not found."
+                }), 400
+            
+            package_end = datetime.strptime(
+                plan_end_date, "%Y-%m-%d"
+            ).date()
+            
+            if datetime.now().date() < package_end:
+                conn.close()
+                return jsonify({
+                    "error": "Your current monthly plan is still active."
+                }), 403
 
                 is_renewal = True
 
@@ -3903,7 +3912,7 @@ def payment_success_api():
 
     try:
         c.execute("""
-            SELECT enrolled, hours_used, max_hours, plan_cycle
+            SELECT enrolled, hours_used, max_hours, plan_cycle, plan_end_date
             FROM students
             WHERE phone=? AND course=?
         """, (phone, course))
@@ -3917,7 +3926,7 @@ def payment_success_api():
                     "error": "Student record not found."
                 }), 404
 
-            enrolled, hours_used, max_hours, current_cycle = student
+            enrolled, hours_used, max_hours, current_cycle, plan_end_date = student
             current_cycle = int(current_cycle or 1)
 
             if current_cycle != int(pending_cycle):
@@ -3925,9 +3934,18 @@ def payment_success_api():
                     "error": "This payment order belongs to an old plan cycle."
                 }), 409
 
-            if not enrolled or hours_used < max_hours:
+           if not enrolled or not plan_end_date:
                 return jsonify({
-                    "error": "Current monthly plan is not completed."
+                    "error": "Current monthly plan details are missing."
+                }), 403
+            
+            package_end = datetime.strptime(
+                plan_end_date, "%Y-%m-%d"
+            ).date()
+            
+            if datetime.now().date() < package_end:
+                return jsonify({
+                    "error": "Current monthly plan is not yet expired."
                 }), 403
 
             c.execute("""
@@ -5527,7 +5545,22 @@ def student_status():
             return jsonify({"logged_in": False})
 
         user = get_user(phone) or {}
-
+        # Monthly package expiry dates
+        plan_end_dates = {}
+        
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        c = conn.cursor()
+        
+        c.execute("""
+            SELECT course, plan_end_date
+            FROM students
+            WHERE phone=?
+        """, (phone,))
+        
+        for course, end_date in c.fetchall():
+            plan_end_dates[course] = end_date
+        
+        conn.close()
         # Seats
         seats = {}
         for course in seat_data:
@@ -5557,6 +5590,7 @@ def student_status():
             "max_hours": user.get("max_hours", {}),
 
             "plan_cycle": user.get("plan_cycle", {}),
+            "plan_end_dates": plan_end_dates,
             "monthly_feedback_submitted": user.get(
                 "monthly_feedback_submitted", {}
             ),
@@ -7267,41 +7301,7 @@ def finish_class_for_course(course, reason="automatic"):
                     phone,
                     course
                 ))
-                # PAID / ENROLLED STUDENT
-                if enrolled:
-
-                    c.execute("""
-                        UPDATE students
-                        SET hours_used = COALESCE(hours_used, 0) + 1,
-                            last_updated = ?
-                        WHERE phone=? AND course=? AND enrolled=1
-                    """, (
-                        updated_at,
-                        phone,
-                        course
-                    ))
-
-                # FREE DEMO STUDENT
-                elif (
-                    not demo_done
-                    and otp_verified
-                    and demo_allowed
-                ):
-
-                    c.execute("""
-                        UPDATE students
-                        SET demo_done=1,
-                            last_updated=?
-                        WHERE phone=?
-                          AND course=?
-                          AND enrolled=0
-                          AND demo_done=0
-                    """, (
-                        updated_at,
-                        phone,
-                        course
-                    ))
-
+                
             # Clear attendance timestamp after processing
             c.execute("""
                 UPDATE students
@@ -8988,7 +8988,7 @@ def submit_teacher_feedback():
 
     try:
         c.execute("""
-            SELECT enrolled, hours_used, max_hours, plan_cycle
+            SELECT enrolled, hours_used, max_hours, plan_cycle, plan_end_date
             FROM students
             WHERE phone=? AND course=?
         """, (phone, course))
@@ -8998,12 +8998,26 @@ def submit_teacher_feedback():
         if not student:
             return jsonify({"error": "Student record not found"}), 404
 
-        enrolled, hours_used, max_hours, plan_cycle = student
+        enrolled, hours_used, max_hours, plan_cycle, plan_end_date = student
         plan_cycle = int(plan_cycle or 1)
-
-        if not enrolled or hours_used < max_hours:
+        
+        if not enrolled:
             return jsonify({
-                "error": "Feedback is available after monthly classes are completed."
+                "error": "Feedback is available after monthly package completion."
+            }), 403
+        
+        if not plan_end_date:
+            return jsonify({
+                "error": "Monthly package expiry date not found."
+            }), 400
+        
+        package_end = datetime.strptime(
+            plan_end_date, "%Y-%m-%d"
+        ).date()
+        
+        if datetime.now().date() < package_end:
+            return jsonify({
+                "error": "Feedback is available after the monthly package ends."
             }), 403
 
         submitted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
