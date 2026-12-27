@@ -4326,6 +4326,8 @@ finally:
     session.pop("pending_amount", None)
     session.pop("pending_plan_cycle", None)
     session.pop("pending_is_renewal", None)
+    session.pop("pending_extra_class_fee", None)
+    session.pop("pending_extra_classes", None)
     
     return jsonify({
         "status": "success",
