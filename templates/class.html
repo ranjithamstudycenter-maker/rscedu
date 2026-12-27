@@ -2819,7 +2819,14 @@ async function payNow() {
       amount:      data.amount,
       currency:    "INR",
       name:        "Ranjitham Study Center",
-      description: selectedCourse.toUpperCase() + " Monthly Fee" + (data.discount_applied ? " (50% OFF)" : ""),
+      description:
+        selectedCourse.toUpperCase() +
+        " Monthly Fee" +
+        (data.discount_applied ? " (50% OFF)" : "") +
+        (data.extra_classes > 0
+            ? " + " + data.extra_classes +
+              " Extra Classes (₹" + data.extra_class_fee + ")"
+            : ""),
       order_id:    data.order_id,
       prefill:     {name: data.name, contact: studentStatus.phone || ""},
       theme:       {color: "#1e3a8a"},
