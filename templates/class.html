@@ -2068,9 +2068,17 @@ const hoursUsed =
 const maxHours =
 (s.max_hours || {})[course] || CLASSES_PER_MONTH;
 
-const planDone =
-enrolled && hoursUsed >= maxHours;
+const planEndDate =
+(s.plan_end_dates || {})[course] || "";
 
+const today = new Date();
+const todayString =
+    today.getFullYear() + "-" +
+    String(today.getMonth() + 1).padStart(2, "0") + "-" +
+    String(today.getDate()).padStart(2, "0");
+
+const planDone =
+    enrolled && planEndDate && todayString >= planEndDate;
 const feedbackSubmitted =
     (s.monthly_feedback_submitted || {})[course] || false;
 
@@ -2694,7 +2702,18 @@ function enroll(course) {
 
   const maxHours = (studentStatus?.max_hours || {})[course] || CLASSES_PER_MONTH;
 
-  const planDone = enrolled && hoursUsed >= maxHours;
+  const planEndDate =
+    (studentStatus?.plan_end_dates || {})[course] || "";
+
+  const today = new Date();
+
+  const todayString =
+      today.getFullYear() + "-" +
+      String(today.getMonth() + 1).padStart(2, "0") + "-" +
+      String(today.getDate()).padStart(2, "0");
+
+  const planDone =
+      enrolled && planEndDate && todayString >= planEndDate;
 
   const feedbackSubmitted =
       (studentStatus?.monthly_feedback_submitted || {})[course] || false;
