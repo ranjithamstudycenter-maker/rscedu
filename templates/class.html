@@ -1478,6 +1478,76 @@ html, body{
   box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 }
 
+/* =================================
+   PREMIUM SCHOOL BOARD TABS
+================================= */
+
+.board-tabs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    width: 100%;
+    margin: 18px auto 22px;
+    padding: 12px 15px;
+
+    background: #f8faff;
+    border: 1px solid #e0e7ff;
+    border-radius: 16px;
+
+    max-width: 650px;
+    box-shadow: 0 4px 14px rgba(30, 64, 175, 0.06);
+}
+
+.board-tabs button {
+    border: 1px solid #dbe4f0;
+    background: #ffffff;
+    color: #1e3a8a;
+
+    padding: 10px 23px;
+    border-radius: 25px;
+
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+}
+
+.board-tabs button:hover {
+    background: #e0eaff;
+    border-color: #2563eb;
+    color: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.board-tabs button.active {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    border-color: transparent;
+    color: #ffffff;
+
+    box-shadow: 0 5px 13px rgba(37, 99, 235, 0.25);
+}
+
+@media (max-width: 600px) {
+
+    .board-tabs {
+        width: 94%;
+        gap: 8px;
+        padding: 12px 8px;
+        margin: 15px auto 20px;
+    }
+
+    .board-tabs button {
+        padding: 9px 15px;
+        font-size: 12px;
+    }
+}
+
  /* SECTION BACKGROUND */
 .course-section {
   background: linear-gradient(135deg, #eef2ff, #f8fafc);
