@@ -5358,92 +5358,92 @@ def join_class_api():
 
 
     # =================================
-# ENROLLED HOURS + MONTH-END CHECK
-# =================================
-
-if enrolled:
-
-    hours_used = user["hours_used"].get(course, 0)
-    max_hours = user["max_hours"].get(course, classes_per_month)
-
-    c.execute("""
-        SELECT plan_end_date
-        FROM students
-        WHERE phone=? AND course=?
-    """, (phone, course))
-
-    date_row = c.fetchone()
-
-    plan_end_date = date_row[0] if date_row else None
-
-    # Indian Standard Time
-    today_ist = (
-        datetime.utcnow() + timedelta(hours=5, minutes=30)
-    ).date()
-
-    package_expired = False
-
-    if plan_end_date:
-        end_date = datetime.strptime(
-            plan_end_date, "%Y-%m-%d"
-        ).date()
-
-        package_expired = today_ist > end_date
-
-    if package_expired:
-
-        conn.close()
-
-    return jsonify({
-            "completed": True,
-            "show_feedback": True,
-            "error": "Monthly package completed. Please submit feedback."
-        }), 403
-       # =================================
-    # CHECK LIVE CLASS FIRST
+    # ENROLLED HOURS + MONTH-END CHECK
     # =================================
-
-    meet_link = get_active_meet_link(course)
-
-    if not meet_link:
-        conn.close()
-        return jsonify({
-            "error": "Class not started yet"
-        }), 404
-
-    # =================================
-    # SAVE JOIN TIME
-    # =================================
-
-    join_time = datetime.now().timestamp()
-
-    try:
+    
+    if enrolled:
+    
+        hours_used = user["hours_used"].get(course, 0)
+        max_hours = user["max_hours"].get(course, classes_per_month)
+    
         c.execute("""
-        ALTER TABLE students
-        ADD COLUMN join_time REAL
-        """)
-    except:
-        pass
-
-    c.execute("""
-        UPDATE students
-        SET join_time = COALESCE(join_time, ?),
-            last_updated = ?
-        WHERE phone = ? AND course = ?
-    """, (
-        join_time,
-        datetime.now().strftime("%Y-%m-%d %H:%M"),
-        phone,
-        course
-    ))
-
-    conn.commit()
-    conn.close()
-
-    return jsonify({
-        "success": True,
-        "meet_link": meet_link
-    })
+            SELECT plan_end_date
+            FROM students
+            WHERE phone=? AND course=?
+        """, (phone, course))
+    
+        date_row = c.fetchone()
+    
+        plan_end_date = date_row[0] if date_row else None
+    
+        # Indian Standard Time
+        today_ist = (
+            datetime.utcnow() + timedelta(hours=5, minutes=30)
+        ).date()
+    
+        package_expired = False
+    
+        if plan_end_date:
+            end_date = datetime.strptime(
+                plan_end_date, "%Y-%m-%d"
+            ).date()
+    
+            package_expired = today_ist > end_date
+    
+        if package_expired:
+    
+            conn.close()
+    
+            return jsonify({
+                "completed": True,
+                "show_feedback": True,
+                "error": "Monthly package completed. Please submit feedback."
+            }), 403
+           # =================================
+        # CHECK LIVE CLASS FIRST
+        # =================================
+    
+        meet_link = get_active_meet_link(course)
+    
+        if not meet_link:
+            conn.close()
+            return jsonify({
+                "error": "Class not started yet"
+            }), 404
+    
+        # =================================
+        # SAVE JOIN TIME
+        # =================================
+    
+        join_time = datetime.now().timestamp()
+    
+        try:
+            c.execute("""
+            ALTER TABLE students
+            ADD COLUMN join_time REAL
+            """)
+        except:
+            pass
+    
+        c.execute("""
+            UPDATE students
+            SET join_time = COALESCE(join_time, ?),
+                last_updated = ?
+            WHERE phone = ? AND course = ?
+        """, (
+            join_time,
+            datetime.now().strftime("%Y-%m-%d %H:%M"),
+            phone,
+            course
+        ))
+    
+        conn.commit()
+        conn.close()
+    
+        return jsonify({
+            "success": True,
+            "meet_link": meet_link
+        })
     
 @app.route("/join-live/<course>")
 def join_live(course):
