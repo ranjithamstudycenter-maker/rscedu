@@ -1433,51 +1433,43 @@
 }
 
 
-/* =====================================
-   MOBILE + TABLET MENU FINAL ALIGNMENT
-===================================== */
+
+/* FORCE LEFT ALIGNMENT INSIDE EACH MENU COLUMN */
 
 @media screen and (max-width: 1024px) {
 
-    .navbar .nav-center {
+    nav.navbar > .nav-center {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+
         width: 90% !important;
         max-width: 680px !important;
 
-        margin-left: auto !important;
-        margin-right: auto !important;
+        margin: 16px auto 0 !important;
 
-        display: grid !important;
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-
-        justify-content: center !important;
         justify-items: stretch !important;
+        justify-content: center !important;
         align-items: start !important;
-
         text-align: left !important;
-        gap: 20px 12px !important;
     }
 
-    .navbar .nav-center > a {
+    nav.navbar > .nav-center > a {
         display: block !important;
         width: 100% !important;
         min-width: 0 !important;
 
         text-align: left !important;
-        justify-self: stretch !important;
-        align-self: start !important;
+        justify-self: start !important;
+
+        padding: 0 !important;
+        margin: 0 !important;
 
         white-space: normal !important;
-        word-break: normal !important;
         overflow-wrap: break-word !important;
-
-        margin: 0 !important;
-        line-height: 1.5 !important;
     }
 
-    .navbar .nav-center .faculty-apply-menu {
-        text-align: left !important;
-    }
 }
+
 
         
 </style>
