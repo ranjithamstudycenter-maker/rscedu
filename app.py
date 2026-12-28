@@ -3790,28 +3790,29 @@ def create_order():
 
         student = c.fetchone()
 
-        if student:
+                if student:
             enrolled, hours_used, max_hours, plan_cycle, plan_end_date = student
             current_plan_cycle = int(plan_cycle or 1)
 
             if enrolled:
+
                 if not plan_end_date:
-                    conn.close()
                     return jsonify({
                         "error": "Monthly package expiry date not found."
                     }), 400
-            
-            package_end = datetime.strptime(
-                plan_end_date, "%Y-%m-%d"
-            ).date()
-            
-            today = datetime.now().date()
+
+                package_end = datetime.strptime(
+                    plan_end_date, "%Y-%m-%d"
+                ).date()
+
+                today = (
+                    datetime.utcnow() + timedelta(hours=5, minutes=30)
+                ).date()
 
                 grace_end = package_end + timedelta(days=5)
 
                 # Current package is still active
                 if today <= package_end:
-                    conn.close()
                     return jsonify({
                         "error": "Your current monthly plan is still active."
                     }), 403
@@ -3820,8 +3821,7 @@ def create_order():
                 elif today <= grace_end:
 
                     is_renewal = True
-    
-                    # Verify feedback for the current plan cycle
+
                     c.execute("""
                         SELECT 1
                         FROM monthly_teacher_feedback
@@ -3834,20 +3834,19 @@ def create_order():
                         course,
                         current_plan_cycle
                     ))
-    
+
                     if not c.fetchone():
-                        conn.close()
                         return jsonify({
                             "error": "Please submit teacher feedback before renewing."
                         }), 403
-                # Grace period expired: treat as a new enrolment
+
+                # Grace period expired
                 else:
                     is_renewal = False
                     current_plan_cycle += 1
 
         # Seat check only for new enrolments
         if not is_renewal and available_seats(course) <= 0:
-            conn.close()
             return jsonify({"error": "Seats full"}), 403
 
     except Exception as e:
@@ -4182,6 +4181,33 @@ conn = sqlite3.connect(DB_PATH, timeout=30)
 c = conn.cursor()
 
 try:
+    # Hold lock until student plan update is committed
+    c.execute("BEGIN IMMEDIATE")
+
+    if not is_renewal:
+
+        today = (
+            datetime.utcnow() + timedelta(hours=5, minutes=30)
+        ).date().isoformat()
+
+        c.execute("""
+            SELECT COUNT(*)
+            FROM students
+            WHERE course = ?
+              AND enrolled = 1
+              AND (
+                    plan_end_date IS NULL
+                    OR TRIM(plan_end_date) = ''
+                    OR date(plan_end_date, '+5 days') IS NULL
+                    OR date(plan_end_date, '+5 days') >= date(?)
+              )
+        """, (course, today))
+
+        if c.fetchone()[0] >= 30:
+            conn.rollback()
+            return jsonify({
+                "error": "All 30 seats are occupied. Please contact the study center."
+            }), 409
 
     c.execute("""
         UPDATE students
