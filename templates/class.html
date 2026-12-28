@@ -1656,52 +1656,71 @@ html, body{
 }
 
 
-/* REGULAR CLASS ANNOUNCEMENT */
+
+/* PREMIUM BRIGHT CLASS ANNOUNCEMENT */
 
 .class-announcement {
-    max-width: 850px;
+    max-width: 900px;
     width: 92%;
     margin: 22px auto 28px;
-    padding: 15px 20px;
+    padding: 17px 22px;
+
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    background: linear-gradient(135deg, #eff6ff, #f5f3ff);
-    border: 1px solid #c7d2fe;
-    border-left: 5px solid #2563eb;
+    gap: 13px;
+
+    background: linear-gradient(
+        110deg,
+        #312e81,
+        #6d28d9,
+        #2563eb
+    );
+
+    border: 1px solid #818cf8;
     border-radius: 12px;
-    box-shadow: 0 4px 14px rgba(30, 58, 138, 0.08);
+
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.25);
+
     text-align: center;
 }
 
 .announcement-dot {
-    width: 10px;
-    height: 10px;
-    min-width: 10px;
-    background: #e11d48;
+    width: 11px;
+    height: 11px;
+    min-width: 11px;
+
+    background: #facc15;
     border-radius: 50%;
-    animation: announcementPulse 1.3s infinite;
+
+    box-shadow: 0 0 10px #facc15;
+
+    animation: announcementPulse 1.2s infinite;
 }
 
 .class-announcement p {
     margin: 0;
-    color: #1e3a8a;
+    color: #ffffff;
     font-size: 15px;
     font-weight: 600;
-    line-height: 1.5;
+    line-height: 1.6;
+}
+
+.class-announcement strong {
+    color: #fde047;
+    font-weight: 700;
 }
 
 @keyframes announcementPulse {
     50% {
-        opacity: 0.35;
+        opacity: 0.4;
         transform: scale(0.85);
     }
 }
 
 @media (max-width: 600px) {
     .class-announcement {
-        padding: 12px;
+        padding: 13px 10px;
         margin: 18px auto 22px;
         gap: 9px;
     }
@@ -1710,6 +1729,7 @@ html, body{
         font-size: 12px;
     }
 }
+
 
  </style>
 
