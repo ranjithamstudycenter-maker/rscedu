@@ -1365,6 +1365,55 @@
     }
 }
 
+/* =================================
+   FREE DEMO BUTTON - ALL DEVICES
+================================= */
+
+.demo-btn {
+    display: inline-block !important;
+    background: linear-gradient(45deg, #ff2d55, #7b2cbf);
+    color: #ffffff !important;
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    animation: demoBlink 1.8s ease-in-out infinite !important;
+}
+
+/* BLINK ANIMATION */
+
+@keyframes demoBlink {
+    0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 0 rgba(255, 45, 85, 0);
+    }
+
+    50% {
+        opacity: 0.65;
+        box-shadow: 0 0 14px rgba(255, 45, 85, 0.55);
+    }
+}
+
+/* MOBILE CENTER ALIGNMENT */
+
+@media (max-width: 600px) {
+
+    .navbar .nav-right {
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        margin-top: 5px;
+    }
+
+    .navbar .demo-btn {
+        font-size: 11px;
+        padding: 8px 18px;
+        animation: demoBlink 1.8s ease-in-out infinite !important;
+    }
+}
+
         
 </style>
 
