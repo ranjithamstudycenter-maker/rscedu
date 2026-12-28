@@ -18959,7 +18959,8 @@ def terms():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    return send_from_directory(".", "sitemap.xml")
+    sitemap_path = os.path.dirname(os.path.abspath(__file__))
+    return send_from_directory(sitemap_path, "sitemap.xml")
 
 
 @app.route("/robots.txt")
