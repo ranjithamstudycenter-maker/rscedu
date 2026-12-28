@@ -419,6 +419,34 @@
         opacity:0;
     }
 }
+
+/* FORCE MOBILE MENU INTO TWO ROWS */
+
+@media screen and (max-width: 768px) {
+
+    nav.navbar .nav-center {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        grid-auto-flow: row !important;
+        width: 100% !important;
+        gap: 12px 4px !important;
+        justify-content: center !important;
+        align-items: center !important;
+        flex-wrap: unset !important;
+    }
+
+    nav.navbar .nav-center a {
+        display: block !important;
+        width: 100% !important;
+        text-align: center !important;
+        white-space: normal !important;
+        font-size: 10px !important;
+        margin: 0 !important;
+        line-height: 1.4 !important;
+    }
+
+}
+
         /* ==========================
            HERO / SLIDER
         ========================== */
