@@ -5394,7 +5394,7 @@ if enrolled:
 
         conn.close()
 
-        return jsonify({
+    return jsonify({
             "completed": True,
             "show_feedback": True,
             "error": "Monthly package completed. Please submit feedback."
