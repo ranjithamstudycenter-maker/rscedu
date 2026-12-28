@@ -59,39 +59,51 @@
         .navbar {
             background: #ffffff;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: space-between;
-            padding: 10px 20px;
+            padding: 8px 25px 12px;
             position: relative;
             z-index: 1000;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            flex-wrap: wrap;   /* 🔥 allows wrapping */
         }
        
-        .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        .nav-right {
-            display: flex;
-            align-items: center;
-        }
+       /* TOP ROW: LOGO LEFT + DEMO RIGHT */
 
-        .logo {
-            height: 90px;
-        }
+.nav-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nav-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.logo {
+    height: 85px;
+    width: auto;
+}
 
         .brand-text h1 {
-            color: #0b5394;
-            font-size: 26px;
-            font-weight: 700;
-        }
+    color: #0b5394;
+    font-size: 26px;
+    font-weight: 700;
+}
 
-        .brand-text p {
-            color: #0b5394;
-            font-size: 13px;
-        }
+.brand-text p {
+    color: #0b5394;
+    font-size: 13px;
+}
+
 
         
         .nav-center a {
@@ -104,15 +116,149 @@
             text-decoration: underline;
         }
 
-       .demo-btn {
-            background: linear-gradient(45deg, #ff2d55, #7b2cbf);
-            color: white;
-            padding: 8px 18px;
-            border-radius: 25px;
-            font-weight: 600;
-            animation: blink 2s infinite;
-        }
-        @keyframes blink {
+       /* FREE DEMO BUTTON */
+
+.demo-btn {
+    display: inline-block;
+    background: linear-gradient(45deg, #ff2d55, #7b2cbf);
+    color: white;
+    padding: 11px 22px;
+    border-radius: 25px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: 0.3s;
+}
+.demo-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(123, 44, 191, 0.25);
+}        
+.nav-center {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 28px;
+    margin-top: 10px;
+}
+
+.nav-center a {
+    color: #0b5394;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    position: relative;
+}
+
+.nav-center a:hover {
+    color: #7b2cbf;
+}
+
+/* CAREERS APPLY BADGE */
+
+.faculty-apply-menu {
+    position: relative;
+    display: inline-block;
+}
+
+.apply-blink {
+    position: absolute;
+    top: -19px;
+    right: -12px;
+    background: #ff1744;
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 10px;
+    white-space: nowrap;
+    animation: applyBlink 1s infinite;
+}
+
+@keyframes applyBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+}
+
+/* MOBILE RESPONSIVE */
+
+@media(max-width:768px) {
+
+    .navbar {
+        padding: 8px 12px 12px;
+    }
+
+    .nav-top {
+        gap: 8px;
+    }
+
+    .nav-left {
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .logo {
+        height: 55px;
+    }
+
+    .brand-text h1 {
+        font-size: 15px;
+        line-height: 1.3;
+    }
+
+    .brand-text p {
+        font-size: 9px;
+    }
+
+    .demo-btn {
+        font-size: 11px;
+        padding: 8px 12px;
+    }
+
+    .nav-center {
+        gap: 10px 16px;
+        margin-top: 13px;
+        justify-content: center;
+    }
+
+    .nav-center a {
+        font-size: 12px;
+    }
+
+    .apply-blink {
+        font-size: 8px;
+        top: -15px;
+    }
+}
+
+@media(max-width:400px) {
+
+    .brand-text h1 {
+        font-size: 12px;
+    }
+
+    .brand-text p {
+        font-size: 8px;
+    }
+
+    .logo {
+        height: 48px;
+    }
+
+    .demo-btn {
+        font-size: 10px;
+        padding: 7px 9px;
+    }
+
+    .nav-center {
+        gap: 10px 12px;
+    }
+
+    .nav-center a {
+        font-size: 11px;
+    }
+} 
+@keyframes blink {
             50% { opacity: 0; }
         }
 
@@ -937,40 +1083,80 @@
     <!-- ==========================
          NAVBAR
     ========================== -->
-    <nav class="navbar"> 
-        <div class="nav-left"> 
-            <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Logo" class="logo"> 
-            <div class="brand-text"> 
-                <h1>RANJITHAM STUDY CENTER</h1> 
-                <p>Learn • Practice • Excel in Mathematics</p> 
+    
+<!-- ==========================
+     NAVBAR - TWO ROW DESIGN
+========================== -->
+
+<nav class="navbar">
+
+    <!-- TOP ROW -->
+    <div class="nav-top">
+
+        <!-- LEFT: LOGO + CENTER NAME -->
+        <div class="nav-left">
+
+            <img
+                src="{{ url_for('static', filename='images/logo.jpg') }}"
+                alt="Ranjitham Study Center Logo"
+                class="logo"
+            >
+
+            <div class="brand-text">
+                <h1>RANJITHAM STUDY CENTER</h1>
+                <p>Learn • Practice • Excel in Mathematics</p>
             </div>
+
         </div>
-        <div class="nav-center"> 
-            <a href="{{ url_for('home') }}">Home</a> 
-            <a href="{{ url_for('about') }}">About</a> 
-            <a href="{{ url_for('courses') }}">Class</a>
-            <a href="{{ url_for('student_portal_page') }}">Student Login </a>
-            <a href="{{ url_for('public_faculty_list') }}">Our Faculty</a>
-            <a href="{{ url_for('materials') }}">Materials</a>
-            <a href="{{ url_for('practice') }}">Practice</a>
-            <a href="{{ url_for('contact') }}">Contact</a>
-            
-            <a href="/faculty" class="faculty-apply-menu">
-                <span class="apply-blink">APPLY NOW</span>
-                Careers@RSC
+
+        <!-- RIGHT: FREE DEMO BUTTON -->
+        <div class="nav-right">
+
+            <a href="/contact" class="demo-btn">
+                Free Demo Class
             </a>
 
-            
-        </div> 
-        <div class="nav-right">
-        <a href="/contact" class="demo-btn">Free demo class</a>
         </div>
-    </nav>
+
+    </div>
+
+    <!-- SECOND ROW: CENTER MENU -->
+    <div class="nav-center">
+
+        <a href="{{ url_for('home') }}">Home</a>
+
+        <a href="{{ url_for('about') }}">About Us</a>
+
+        <a href="{{ url_for('courses') }}">Classes</a>
+
+        <a href="{{ url_for('student_portal_page') }}">
+            Student Portal
+        </a>
+
+        <a href="{{ url_for('public_faculty_list') }}">
+            Our Faculty
+        </a>
+
+        <a href="{{ url_for('materials') }}">Materials</a>
+
+        <a href="{{ url_for('practice') }}">Practice</a>
+
+        <a href="{{ url_for('contact') }}">Contact</a>
+
+        <a href="/faculty" class="faculty-apply-menu">
+            <span class="apply-blink">We are Hiring NOW</span>
+            Careers@RSC
+        </a>
+
+    </div>
+
+</nav>
+
 
 <div class="announcement-bar">
   <div class="announcement-text">
       <span class="blink-text">HIRING NOW</span>
-      📢 Teacher Recruitment Open — We are hiring online teachers for various courses at Ranjitham Study Center. Interested candidates can contact us via WhatsApp:7702616245 or Email: ranjithamstudycenter@gmail.com
+      📢 Faculty Recruitment Open — We are hiring online faculty for various academic classes and courses at Ranjitham Study Center. Interested candidates can apply through Careers@RSC.
 </div>
 </div>
     
