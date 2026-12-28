@@ -1427,7 +1427,7 @@ setInterval(updateLastUpdatedTime, 1000);
 </div>
 
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-cbse9">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-cbse9"></p>
@@ -1470,7 +1470,7 @@ setInterval(updateLastUpdatedTime, 1000);
     </div>
    <div id="msg-cbse10" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-cbse10">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-cbse10"></p>
@@ -1514,7 +1514,7 @@ setInterval(updateLastUpdatedTime, 1000);
     </div>
    <div id="msg-cbse11" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-cbse11">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-cbse11"></p>
@@ -1555,7 +1555,7 @@ setInterval(updateLastUpdatedTime, 1000);
     </div>
    <div id="msg-cbse12" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-cbse12">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-cbse12"></p>
@@ -1583,7 +1583,7 @@ setInterval(updateLastUpdatedTime, 1000);
 </div>
    <div id="msg-engg1" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-engg1">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-engg1"></p>
@@ -1611,7 +1611,7 @@ setInterval(updateLastUpdatedTime, 1000);
 </div>
    <div id="msg-engg2" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-engg2">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-engg2"></p>
@@ -1640,7 +1640,7 @@ setInterval(updateLastUpdatedTime, 1000);
 </div>
    <div id="msg-engg3" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-engg3">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-engg3"></p>
@@ -1668,7 +1668,7 @@ setInterval(updateLastUpdatedTime, 1000);
 </div>
    <div id="msg-control" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-control">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-control"></p>
@@ -1697,7 +1697,7 @@ setInterval(updateLastUpdatedTime, 1000);
 </div>
    <div id="msg-AGS" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-AGS">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-AGS"></p>
@@ -1727,7 +1727,7 @@ setInterval(updateLastUpdatedTime, 1000);
 </div>
    <div id="msg-maths" class="course-msg"></div>
       <div class="notice">
-            <p class="seats">🎯 Available Seats: 30</p>
+            <p class="seats" id="seats-maths">🎯 Available Seats: 30</p>
             <p class="offer">🔥 50% OFF for first 10 seats</p>
       </div>  
          <p class="hours-left" id="hours-maths"></p>
@@ -2003,14 +2003,28 @@ async function refreshStatus() {
 /* ---- SEAT DISPLAY ---- */
 function updateSeatDisplays(seats) {
   Object.entries(seats).forEach(([course, val]) => {
+
     const el = document.getElementById("seats-" + course);
     if (!el) return;
+
     // Handle both formats: number or {available, total}
-    const count = (typeof val === "object") ? val.available : val;
-    el.textContent      = count + " seats left";
-    el.style.color      = count < 10 ? "red" : "#555";
-    el.style.fontWeight = count < 10 ? "bold" : "normal";
-    el.style.display    = "block";
+    const count = (typeof val === "object" && val !== null)
+      ? Number(val.available)
+      : Number(val);
+
+    if (!Number.isFinite(count)) return;
+
+    if (count <= 0) {
+      el.textContent = "🚫 Seats Full";
+      el.style.color = "red";
+      el.style.fontWeight = "bold";
+    } else {
+      el.textContent = "🎯 Available Seats: " + count;
+      el.style.color = count < 10 ? "red" : "#555";
+      el.style.fontWeight = count < 10 ? "bold" : "normal";
+    }
+
+    el.style.display = "block";
   });
 }
 
