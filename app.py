@@ -18962,6 +18962,13 @@ def sitemap():
     return send_from_directory(".", "sitemap.xml")
 
 
+@app.route("/robots.txt")
+def robots():
+    content = """User-agent: *
+Allow: /
+"""
+    return content, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
 @app.after_request
 def add_header(response):
     response.cache_control.no_store = True
