@@ -4169,7 +4169,7 @@ if (
     or not package_start_date
     or not package_end_date
 ):
-    return jsonify({
+return jsonify({
         "error": "Monthly package details are missing."
     }), 400
 
