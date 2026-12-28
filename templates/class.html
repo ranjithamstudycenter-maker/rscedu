@@ -1066,6 +1066,61 @@ html, body{
 }
 
 
+/* REGULAR CLASS ANNOUNCEMENT */
+
+.class-announcement {
+    max-width: 850px;
+    width: 92%;
+    margin: 22px auto 28px;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+    border: 1px solid #c7d2fe;
+    border-left: 5px solid #2563eb;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(30, 58, 138, 0.08);
+    text-align: center;
+}
+
+.announcement-dot {
+    width: 10px;
+    height: 10px;
+    min-width: 10px;
+    background: #e11d48;
+    border-radius: 50%;
+    animation: announcementPulse 1.3s infinite;
+}
+
+.class-announcement p {
+    margin: 0;
+    color: #1e3a8a;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+@keyframes announcementPulse {
+    50% {
+        opacity: 0.35;
+        transform: scale(0.85);
+    }
+}
+
+@media (max-width: 600px) {
+    .class-announcement {
+        padding: 12px;
+        margin: 18px auto 22px;
+        gap: 9px;
+    }
+
+    .class-announcement p {
+        font-size: 12px;
+    }
+}
+
  </style>
 
  
@@ -1315,6 +1370,15 @@ html, body{
   <div class="last-updated">Last Updated: <span class="date"></span></div>
 </div>
  
+<!-- REGULAR CLASS ANNOUNCEMENT -->
+<div class="class-announcement">
+    <span class="announcement-dot"></span>
+    <p>
+        Regular Online Classes Commence from
+        <strong>15 January 2027</strong>
+    </p>
+</div>
+
 <script>
 // ======================================
 // LAST UPDATED - INDIAN DATE & TIME
