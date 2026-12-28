@@ -3790,7 +3790,7 @@ def create_order():
 
         student = c.fetchone()
 
-                if student:
+        if student:
             enrolled, hours_used, max_hours, plan_cycle, plan_end_date = student
             current_plan_cycle = int(plan_cycle or 1)
 
