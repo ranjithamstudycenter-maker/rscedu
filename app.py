@@ -171,7 +171,25 @@ def init_db():
         """)
     except sqlite3.OperationalError:
         pass
-
+    # ==========================================
+    # ADMIN EMAIL NOTIFICATION STATUS
+    # ==========================================
+    
+    try:
+        c.execute("""
+            ALTER TABLE students
+            ADD COLUMN otp_admin_email_sent INTEGER DEFAULT 0
+        """)
+    except sqlite3.OperationalError:
+        pass
+    
+    try:
+        c.execute("""
+            ALTER TABLE students
+            ADD COLUMN enrollment_admin_email_sent INTEGER DEFAULT 0
+        """)
+    except sqlite3.OperationalError:
+        pass
     # =====================================================
     # STUDENT STATE - FOR MOCK LEADERBOARD
     # =====================================================
@@ -2420,7 +2438,73 @@ Academic Team
 
         print("STUDENT OTP EMAIL ERROR:", str(e))
         return False
+# ==========================================
+# SEND STUDENT OTP VERIFICATION EMAIL TO ADMIN
+# ==========================================
 
+def send_student_otp_notification_to_admin(
+    student_name,
+    course
+):
+
+    try:
+
+        sender_email = "ranjithamstudycenter@gmail.com"
+        admin_email = "ranjithamstudycenter@gmail.com"
+        email_password = os.environ.get("EMAIL_PASS")
+
+        if not email_password:
+            print("ADMIN OTP EMAIL ERROR: EMAIL_PASS is missing.")
+            return False
+
+        subject = "New Demo-Eligible Student - Ranjitham Study Center"
+
+        body = f"""
+Dear Admin,
+
+A new student has successfully completed mobile OTP verification
+and is now eligible to attend the demo class.
+
+Student Details:
+
+Student Name: {student_name}
+Course: {course}
+
+Status: OTP Verified
+Demo Eligibility: Eligible
+
+Please check the Admin Dashboard for further details.
+
+Thank you.
+
+With regards,
+
+RANJITHAM STUDY CENTER
+"""
+
+        msg = MIMEText(body, "plain", "utf-8")
+        msg["Subject"] = subject
+        msg["From"] = sender_email
+        msg["To"] = admin_email
+
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+
+            server.starttls()
+            server.login(sender_email, email_password)
+            server.send_message(msg)
+
+        print(
+            "ADMIN OTP NOTIFICATION SENT:",
+            student_name,
+            course
+        )
+
+        return True
+
+    except Exception as e:
+
+        print("ADMIN OTP EMAIL ERROR:", str(e))
+        return False
 # ==========================================
 # SEND STUDENT ENROLLMENT EMAIL TO FACULTY
 # ==========================================
@@ -2499,6 +2583,80 @@ Academic Team
     except Exception as e:
 
         print("ENROLLMENT FACULTY EMAIL ERROR:", str(e))
+        return False
+# ==========================================
+# SEND STUDENT ENROLLMENT EMAIL TO ADMIN
+# ==========================================
+
+def send_student_enrollment_notification_to_admin(
+    student_name,
+    course,
+    amount,
+    max_hours
+):
+
+    try:
+
+        sender_email = "ranjithamstudycenter@gmail.com"
+        admin_email = "ranjithamstudycenter@gmail.com"
+        email_password = os.environ.get("EMAIL_PASS")
+
+        if not email_password:
+            print("ADMIN ENROLLMENT EMAIL ERROR: EMAIL_PASS is missing.")
+            return False
+
+        subject = "Successful Student Enrolment - Ranjitham Study Center"
+
+        body = f"""
+Dear Admin,
+
+A student has successfully completed the monthly fee payment
+and is now officially enrolled at Ranjitham Study Center.
+
+Student Details:
+
+Student Name: {student_name}
+Course: {course}
+
+Payment Details:
+
+Payment Amount: Rs. {amount}
+Monthly Class Allocation: {max_hours}
+
+Enrollment Status: Successful
+Payment Status: Paid
+
+Please check the Admin Dashboard for further details.
+
+Thank you.
+
+With regards,
+
+RANJITHAM STUDY CENTER
+"""
+
+        msg = MIMEText(body, "plain", "utf-8")
+        msg["Subject"] = subject
+        msg["From"] = sender_email
+        msg["To"] = admin_email
+
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+
+            server.starttls()
+            server.login(sender_email, email_password)
+            server.send_message(msg)
+
+        print(
+            "ADMIN ENROLLMENT NOTIFICATION SENT:",
+            student_name,
+            course
+        )
+
+        return True
+
+    except Exception as e:
+
+        print("ADMIN ENROLLMENT EMAIL ERROR:", str(e))
         return False
 # ==========================================
 # GET OR CREATE CLASS BATCH FOR SALARY
@@ -3210,7 +3368,43 @@ def save_user():
 
         conn.rollback()
         print("SAVE USER ERROR:", str(e))
+                # ==========================================
+        # NOTIFY ADMIN AFTER STUDENT OTP VERIFICATION
+        # ==========================================
 
+        try:
+
+            c.execute("""
+                SELECT otp_admin_email_sent
+                FROM students
+                WHERE phone = ? AND course = ?
+            """, (phone, course))
+
+            admin_email_status = c.fetchone()
+
+            if admin_email_status and admin_email_status[0] == 0:
+
+                admin_email_sent = send_student_otp_notification_to_admin(
+                    name,
+                    course
+                )
+
+                if admin_email_sent:
+
+                    c.execute("""
+                        UPDATE students
+                        SET otp_admin_email_sent = 1
+                        WHERE phone = ? AND course = ?
+                    """, (phone, course))
+
+                    conn.commit()
+
+        except Exception as admin_email_error:
+
+            print(
+                "ADMIN OTP NOTIFICATION ERROR:",
+                str(admin_email_error)
+            )
         return jsonify({
             "error": "Unable to save student details."
         }), 500
@@ -4325,6 +4519,50 @@ def payment_success_api():
         print(
             "FACULTY ENROLLMENT NOTIFICATION ERROR:",
             str(email_error)
+        )
+        # ==========================================
+    # NOTIFY ADMIN AFTER SUCCESSFUL ENROLMENT
+    # ==========================================
+
+    try:
+
+        admin_email_conn = sqlite3.connect(DB_PATH, timeout=30)
+        admin_email_c = admin_email_conn.cursor()
+
+        admin_email_c.execute("""
+            SELECT enrollment_admin_email_sent
+            FROM students
+            WHERE phone = ? AND course = ?
+        """, (phone, course))
+
+        admin_email_status = admin_email_c.fetchone()
+
+        if admin_email_status and admin_email_status[0] == 0:
+
+            admin_email_sent = send_student_enrollment_notification_to_admin(
+                user.get("name", ""),
+                course,
+                amount,
+                classes_per_month
+            )
+
+            if admin_email_sent:
+
+                admin_email_c.execute("""
+                    UPDATE students
+                    SET enrollment_admin_email_sent = 1
+                    WHERE phone = ? AND course = ?
+                """, (phone, course))
+
+                admin_email_conn.commit()
+
+        admin_email_conn.close()
+
+    except Exception as admin_email_error:
+
+        print(
+            "ADMIN ENROLLMENT NOTIFICATION ERROR:",
+            str(admin_email_error)
         )
     # ==========================================
     # CLASS-WISE TUITION PAYMENT RECORD
@@ -6727,7 +6965,7 @@ Dear {full_name},
 Congratulations!
 
 We are pleased to inform you that your faculty application
-has been approved by Ranjitham Study Center.
+has been approved by RSC.
 
 Once students complete OTP verification and become eligible
 to attend the demo class, you will receive an email notification
