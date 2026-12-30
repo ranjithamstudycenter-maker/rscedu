@@ -1445,6 +1445,79 @@ def init_faculty_class_assignments_db():
 
 
 init_faculty_class_assignments_db()
+# =====================================================
+# CHECK FACULTY SLOT AVAILABILITY
+# =====================================================
+
+def is_faculty_slot_occupied(
+    board,
+    class_name,
+    subject,
+    time_slot
+):
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+
+    try:
+
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT
+                fa.weekly_schedule
+
+            FROM faculty_applications fa
+
+            JOIN faculty_class_assignments fca
+                ON fa.faculty_id = fca.faculty_id
+
+            WHERE fa.status = 'Approved'
+              AND fca.status = 'Active'
+              AND LOWER(TRIM(fca.board)) = LOWER(TRIM(?))
+              AND LOWER(TRIM(fca.class_name)) = LOWER(TRIM(?))
+              AND LOWER(TRIM(fca.subject)) = LOWER(TRIM(?))
+
+        """, (
+            board,
+            class_name,
+            subject
+        ))
+
+        faculty_records = cursor.fetchall()
+
+        for faculty in faculty_records:
+
+            try:
+                schedules = json.loads(
+                    faculty["weekly_schedule"] or "[]"
+                )
+            except (TypeError, json.JSONDecodeError):
+                continue
+
+            for schedule in schedules:
+
+                if (
+                    schedule.get("category") == "School"
+                    and schedule.get("board", "").strip().lower()
+                        == board.strip().lower()
+                    and schedule.get("class", "").strip().lower()
+                        == class_name.strip().lower()
+                    and schedule.get("subject", "").strip().lower()
+                        == subject.strip().lower()
+                ):
+
+                    days = schedule.get("days", {})
+
+                    for selected_times in days.values():
+
+                        if time_slot in selected_times:
+                            return True
+
+        return False
+
+    finally:
+        conn.close()
 
 # =====================================================
 # RSC FACULTY SALARY DATABASE
@@ -6170,6 +6243,64 @@ def faculty_register():
         
         except (json.JSONDecodeError, TypeError):
             return "Unable to process weekly schedule.", 400
+                # ---------------------------------
+        # 2A. CHECK PREFERRED SLOT AVAILABILITY
+        # ---------------------------------
+
+        for schedule in weekly_schedule_data:
+
+            if schedule.get("category") != "School":
+                continue
+
+            board = schedule.get("board", "").strip()
+            class_name = schedule.get("class", "").strip()
+            subject = schedule.get("subject", "").strip()
+
+            days = schedule.get("days", {})
+
+            for selected_times in days.values():
+
+                for time_slot in selected_times:
+
+                    if is_faculty_slot_occupied(
+                        board,
+                        class_name,
+                        subject,
+                        time_slot
+                    ):
+
+                        return """
+                        <h2>We Appreciate Your Interest!</h2>
+
+                        <p>
+                        Thank you for your interest in joining
+                        Ranjitham Study Center.
+                        </p>
+
+                        <p>
+                        Your preferred class and time slot have already
+                        been reserved by another faculty member.
+                        </p>
+
+                        <p>
+                        However, we value your teaching preferences and
+                        would be happy to consider you for future academic
+                        opportunities. If an additional class is introduced
+                        based on our academic requirements, our Admin Team
+                        may contact you.
+                        </p>
+
+                        <p>
+                        For future opportunities, kindly email us at
+                        <strong>ranjithamstudycenter@gmail.com</strong>
+                        with your preferred class, subject and availability.
+                        </p>
+
+                        <p>
+                        We appreciate your interest and look forward to
+                        staying connected with you.
+                        </p>
+                        """, 409
         # ---------------------------------
         # 3. PASSWORD VALIDATION
         # ---------------------------------
