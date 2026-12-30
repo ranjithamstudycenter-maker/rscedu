@@ -1430,7 +1430,33 @@ def init_faculty_class_assignments_db():
                 UNIQUE(faculty_id, board, class_name, subject)
             )
         """)
+                # ==========================================
+        # FUTURE FACULTY INTEREST RECORDS
+        # ==========================================
 
+        c.execute("""
+            CREATE TABLE IF NOT EXISTS future_faculty_interests (
+
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                faculty_name TEXT NOT NULL,
+
+                email TEXT NOT NULL,
+
+                board TEXT NOT NULL,
+
+                class_name TEXT NOT NULL,
+
+                subject TEXT NOT NULL,
+
+                time_slot TEXT NOT NULL,
+
+                notification_sent INTEGER DEFAULT 0,
+
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+
+            )
+        """)
         conn.commit()
 
         print("FACULTY CLASS ASSIGNMENT DATABASE INITIALIZED")
@@ -1518,7 +1544,128 @@ def is_faculty_slot_occupied(
 
     finally:
         conn.close()
+# ==========================================
+# SEND FUTURE FACULTY VACANCY NOTIFICATION
+# ==========================================
 
+def send_future_faculty_vacancy_notifications(
+    board,
+    class_name,
+    subject,
+    time_slot
+):
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+
+    try:
+
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT *
+            FROM future_faculty_interests
+            WHERE LOWER(TRIM(board)) = LOWER(TRIM(?))
+              AND LOWER(TRIM(class_name)) = LOWER(TRIM(?))
+              AND LOWER(TRIM(subject)) = LOWER(TRIM(?))
+              AND LOWER(TRIM(time_slot)) = LOWER(TRIM(?))
+              AND notification_sent = 0
+        """, (
+            board,
+            class_name,
+            subject,
+            time_slot
+        ))
+
+        interested_faculties = cursor.fetchall()
+
+        sender_email = "ranjithamstudycenter@gmail.com"
+        email_password = os.environ.get("EMAIL_PASS")
+
+        if not email_password:
+            print("VACANCY EMAIL ERROR: EMAIL_PASS is missing.")
+            return False
+
+        for faculty in interested_faculties:
+
+            faculty_name = faculty["faculty_name"]
+            faculty_email = faculty["email"]
+
+            email_subject = (
+                "New Teaching Opportunity Available – "
+                "Ranjitham Study Center"
+            )
+
+            body = f"""
+Dear {faculty_name},
+
+Thank you for your previous interest in joining Ranjitham Study Center.
+
+We are pleased to inform you that a teaching opportunity matching
+your previously expressed preferences is now available.
+
+Available Teaching Opportunity:
+
+Board: {board}
+Class: {class_name}
+Subject: {subject}
+Preferred Time: {time_slot}
+
+We would like to know whether you are still interested in this opportunity.
+
+If interested, kindly reply to this email confirming your availability.
+
+Our Admin Team will review your confirmation and proceed with
+the faculty assignment and approval process.
+
+Thank you for staying connected with Ranjitham Study Center.
+
+Regards,
+
+RANJITHAM STUDY CENTER
+Admin Team
+"""
+
+            msg = MIMEText(body, "plain", "utf-8")
+            msg["Subject"] = email_subject
+            msg["From"] = sender_email
+            msg["To"] = faculty_email
+
+            try:
+
+                with smtplib.SMTP(
+                    "smtp.gmail.com", 587, timeout=20
+                ) as server:
+
+                    server.starttls()
+                    server.login(sender_email, email_password)
+                    server.send_message(msg)
+
+                cursor.execute("""
+                    UPDATE future_faculty_interests
+                    SET notification_sent = 1
+                    WHERE id = ?
+                """, (faculty["id"],))
+
+                conn.commit()
+
+                print(
+                    "VACANCY NOTIFICATION SENT:",
+                    faculty_email
+                )
+
+            except Exception as e:
+
+                print(
+                    "VACANCY EMAIL ERROR:",
+                    faculty_email,
+                    str(e)
+                )
+
+        return True
+
+    finally:
+        conn.close()
 # =====================================================
 # RSC FACULTY SALARY DATABASE
 # NEW MODULE - DOES NOT MODIFY EXISTING RAZORPAY TABLES
@@ -2255,6 +2402,8 @@ def set_faculty_status(username, active, reason=""):
 
     is_new_faculty = username.startswith("RSC-")
 
+    vacant_slots = []
+
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
@@ -2291,7 +2440,47 @@ def set_faculty_status(username, active, reason=""):
             datetime.now().isoformat(),
             feedback_count
         ))
+                    # Capture occupied slots before deactivation
+            if not active:
 
+                c.execute("""
+                    SELECT weekly_schedule
+                    FROM faculty_applications
+                    WHERE faculty_id = ?
+                """, (username,))
+
+                faculty_row = c.fetchone()
+
+                if faculty_row and faculty_row[0]:
+
+                    try:
+                        schedules = json.loads(faculty_row[0])
+
+                        for schedule in schedules:
+
+                            if schedule.get("category") != "School":
+                                continue
+
+                            board = schedule.get("board", "").strip()
+                            class_name = schedule.get("class", "").strip()
+                            subject = schedule.get("subject", "").strip()
+
+                            for selected_times in schedule.get("days", {}).values():
+
+                                for time_slot in selected_times:
+
+                                    slot = (
+                                        board,
+                                        class_name,
+                                        subject,
+                                        time_slot
+                                    )
+
+                                    if slot not in vacant_slots:
+                                        vacant_slots.append(slot)
+
+                    except (TypeError, json.JSONDecodeError):
+                        print("VACANCY ERROR: Unable to read faculty schedule.")
         # Update all assignments belonging to this Faculty ID
         if is_new_faculty:
 
@@ -2320,7 +2509,17 @@ def set_faculty_status(username, active, reason=""):
 
     finally:
         conn.close()
+    # Send notifications for newly vacant slots
+    if is_new_faculty and not active:
 
+        for board, class_name, subject, time_slot in vacant_slots:
+
+            send_future_faculty_vacancy_notifications(
+                board,
+                class_name,
+                subject,
+                time_slot
+            )
         # Update in-memory teacher status when available
     if username in teachers:
 
@@ -7373,6 +7572,97 @@ def review_faculty_application(application_id):
     "/admin/faculty-application/<int:application_id>/delete",
     methods=["POST"]
 )
+# ==========================================
+# ADMIN - ADD FUTURE FACULTY INTEREST
+# ==========================================
+
+@app.route("/admin/future-faculty-interest", methods=["GET", "POST"])
+def admin_future_faculty_interest():
+
+    if not session.get("admin"):
+        return redirect("/admin")
+
+    if request.method == "POST":
+
+        faculty_name = request.form.get("faculty_name", "").strip()
+        email = request.form.get("email", "").strip()
+        board = request.form.get("board", "").strip()
+        class_name = request.form.get("class_name", "").strip()
+        subject = request.form.get("subject", "").strip()
+        time_slot = request.form.get("time_slot", "").strip()
+
+        if not all([
+            faculty_name,
+            email,
+            board,
+            class_name,
+            subject,
+            time_slot
+        ]):
+            return "Please fill all fields.", 400
+
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+
+        try:
+            c.execute("""
+                INSERT INTO future_faculty_interests
+                (
+                    faculty_name,
+                    email,
+                    board,
+                    class_name,
+                    subject,
+                    time_slot
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (
+                faculty_name,
+                email,
+                board,
+                class_name,
+                subject,
+                time_slot
+            ))
+
+            conn.commit()
+
+        finally:
+            conn.close()
+
+        return """
+            <h3>Faculty interest saved successfully.</h3>
+            <a href="/admin/future-faculty-interest">Add another faculty</a>
+            """
+
+    return """
+        <h2>Future Faculty Interest</h2>
+
+        <form method="POST">
+
+            <input name="faculty_name"
+                   placeholder="Faculty Name" required><br><br>
+
+            <input type="email"
+                   name="email"
+                   placeholder="Faculty Email" required><br><br>
+
+            <input name="board"
+                   placeholder="Board (CBSE / Matric)" required><br><br>
+
+            <input name="class_name"
+                   placeholder="Class (e.g. 9)" required><br><br>
+
+            <input name="subject"
+                   placeholder="Subject" required><br><br>
+
+            <input name="time_slot"
+                   placeholder="Time (e.g. 05:00 - 06:15)" required><br><br>
+
+            <button type="submit">Save Interest</button>
+
+        </form>
+        """
 def delete_faculty_application(application_id):
 
     # Admin authentication
