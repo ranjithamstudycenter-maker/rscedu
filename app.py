@@ -2440,47 +2440,47 @@ def set_faculty_status(username, active, reason=""):
             datetime.now().isoformat(),
             feedback_count
         ))
-                    # Capture occupied slots before deactivation
-            if not active:
+            # Capture occupied slots before deactivation
+    if not active:
 
-                c.execute("""
-                    SELECT weekly_schedule
-                    FROM faculty_applications
-                    WHERE faculty_id = ?
-                """, (username,))
+        c.execute("""
+            SELECT weekly_schedule
+            FROM faculty_applications
+            WHERE faculty_id = ?
+        """, (username,))
 
-                faculty_row = c.fetchone()
+        faculty_row = c.fetchone()
 
-                if faculty_row and faculty_row[0]:
+        if faculty_row and faculty_row[0]:
 
-                    try:
-                        schedules = json.loads(faculty_row[0])
+            try:
+                schedules = json.loads(faculty_row[0])
 
-                        for schedule in schedules:
+                for schedule in schedules:
 
-                            if schedule.get("category") != "School":
-                                continue
+                    if schedule.get("category") != "School":
+                        continue
 
-                            board = schedule.get("board", "").strip()
-                            class_name = schedule.get("class", "").strip()
-                            subject = schedule.get("subject", "").strip()
+                    board = schedule.get("board", "").strip()
+                    class_name = schedule.get("class", "").strip()
+                    subject = schedule.get("subject", "").strip()
 
-                            for selected_times in schedule.get("days", {}).values():
+                    for selected_times in schedule.get("days", {}).values():
 
-                                for time_slot in selected_times:
+                        for time_slot in selected_times:
 
-                                    slot = (
-                                        board,
-                                        class_name,
-                                        subject,
-                                        time_slot
-                                    )
+                            slot = (
+                                board,
+                                class_name,
+                                subject,
+                                time_slot
+                            )
 
-                                    if slot not in vacant_slots:
-                                        vacant_slots.append(slot)
+                            if slot not in vacant_slots:
+                                vacant_slots.append(slot)
 
-                    except (TypeError, json.JSONDecodeError):
-                        print("VACANCY ERROR: Unable to read faculty schedule.")
+            except (TypeError, json.JSONDecodeError):
+                print("VACANCY ERROR: Unable to read faculty schedule.")
         # Update all assignments belonging to this Faculty ID
         if is_new_faculty:
 
